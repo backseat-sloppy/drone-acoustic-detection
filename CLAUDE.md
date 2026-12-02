@@ -90,7 +90,6 @@ These exist because an inflated number is worse than a low one.
   an off switch.
 - **Report the metric with its conditions:** split, sources, class balance,
   window and hop. Accuracy alone on a balanced set is not a result.
-- **Always report the baselines** (`comb`, `lgbm`) next to any new model.
 - **Synthetic data is scaffolding.** Numbers from `src/dad/synth.py` are never
   reported as detection performance.
 

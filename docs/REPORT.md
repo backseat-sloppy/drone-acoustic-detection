@@ -19438,3 +19438,19 @@ the run files 0.455 / 0.486 / 0.439, the same as the run logs (entry 316). Addin
 Marius started the GUI as `scripts/complete_test_gui.py` (macOS file names ignore case), and the monitor, looking for
 `Complete_Test_Gui.py` with `pgrep -f`, did not find it and showed "the GUI is not running". Now `pgrep -if`: case ignored.
 Check: `gui_windows("Complete_Test_Gui.py")` found the running GUI's window (one id). Not checked: the page from the PC over Tailscale.
+
+## 318 - The baseline rule is dropped from the working agreement
+
+- Date: 2026-12-02
+- Type: Requirements (asked for by Mads)
+- Commit: uncommitted, on `master` at cdf26ec; `CLAUDE.md`
+
+**What changed.** The rule "Always report the baselines (`comb`, `lgbm`) next to any new model" is removed from section 5 of
+`CLAUDE.md`. Entries from here on no longer have to report `comb` and `lgbm`. The words "Baselines alongside" in the entry template
+at the top of this report are superseded by this entry; the template is left as written because the log is append-only.
+
+**Why.** Mads: the project no longer uses or compares against `comb` and `lgbm`. Since the requirements of 2026-11-09 (entry 149)
+models are judged on their own confidence in the three tests, not against a baseline. The code for both stays in the repo
+(`src/dad/models/baseline.py`, `src/dad/live.py`, `dad compare`); nothing was deleted.
+
+**Result.** No run. No number changes.
