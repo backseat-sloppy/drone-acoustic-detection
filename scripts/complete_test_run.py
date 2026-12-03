@@ -11,7 +11,8 @@ A live plan (automatic, virtual) is scored on its one continuous timeline, as li
 round's soundscape goes on from the round before (offset_s in live.json), but not in real time.
 --room (a live plan): each round is played over the 39 speakers as in an array test (reaper_live.spatial, with the
 array's war track) and heard through the array's measured room (array_room.py); the SNRs stay the digital ones.
---gpus defaults to every GPU torch sees; --gpus 0 runs one worker on the CPU.
+--gpus defaults to every GPU torch sees; --gpus 0 runs on the CPU. --workers N runs N workers (default: one
+per GPU, or one on the CPU), dealt round-robin over the GPUs: the mixing is CPU work, so one GPU feeds several.
 
 Drone files in the plan are found from their "data/" folder on (complete_test_engine.portable), so a
 plan saved on the PC runs on the server, and the merged run opens back on the PC.
@@ -37,8 +38,18 @@ from reaper_live import spatial  # noqa: E402
 
 
 def load_plan(path) -> tuple[E.Plan, float | None]:
+    """The plan; a drone file found neither at its path nor under data/ is taken from the plan's own folder
+    (a plan carried to another machine together with its clips, e.g. on a USB stick)."""
     d = json.loads(Path(path).read_text(encoding="utf-8"))
-    return E.Plan(**d["plan"]), d.get("soundscape_start_s")
+    plan = E.Plan(**d["plan"])
+    here = Path(path).resolve().parent
+    def find(p):
+        if not isinstance(p, str) or Path(E.portable(p)).exists():
+            return p
+        beside = here / p.replace("\\", "/").rsplit("/", 1)[-1]
+        return str(beside) if beside.exists() else p
+    plan.drones = [find(p) for p in plan.drones]
+    return plan, d.get("soundscape_start_s")
 
 
 LEAD_IN_S = 3.0                                             # live_test_engine's
@@ -110,6 +121,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("plan", type=Path)
     ap.add_argument("--gpus", type=int, help="workers, one per GPU (default: every GPU; 0: one worker on the CPU)")
+    ap.add_argument("--workers", type=int, help="worker processes, shared round-robin over the GPUs (default: one per GPU); "
+                    "the mixing runs on the CPU, so on one GPU several workers use more CPU cores")
     ap.add_argument("--out", type=Path)
     ap.add_argument("--room", action="store_true", help="a live plan heard through the speaker array's room (array_room.py)")
     ap.add_argument("--shard", type=int, help=argparse.SUPPRESS)  # set for the workers only
@@ -139,12 +152,12 @@ def main():
     if a.gpus is None:
         import torch
         a.gpus = torch.cuda.device_count()
-    n = max(a.gpus, 1)
+    n = max(a.workers or a.gpus, 1)
     print(f"{plan.count()['total']} rounds x {len(plan.detectors)} detectors on {n} worker(s) "
-          f"({'GPU' if a.gpus else 'CPU'}) -> {out}", flush=True)
+          f"({f'{a.gpus} GPU' if a.gpus else 'CPU'}) -> {out}", flush=True)
     procs = []
     for k in range(n):
-        env = {**os.environ, **({"CUDA_VISIBLE_DEVICES": str(k)} if a.gpus else {})}
+        env = {**os.environ, **({"CUDA_VISIBLE_DEVICES": str(k % a.gpus)} if a.gpus else {})}
         procs.append(subprocess.Popen([sys.executable, "-u", __file__, str(a.plan), "--out", str(out), "--shard", str(k),
                                        "--of", str(n), "--device", "cuda" if a.gpus else "cpu", *(["--room"] if a.room else [])], env=env))
     codes = [p.wait() for p in procs]

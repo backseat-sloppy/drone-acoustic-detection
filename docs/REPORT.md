@@ -19639,3 +19639,69 @@ Figures were not regenerated (their content does not cite entries).
 
 **Left as found.** origin/master already has two entries numbered 314 ("Iteration 32 code and server run started" and "The GUI monitor finds the GUI
 whatever case its file name is typed in"). They are not renumbered here, because both are committed and the report is append-only.
+
+## 327 - Running complete-test plans on another PC's GPU from a USB stick
+
+- Date: 2026-12-03
+- Type: Tooling (asked for by Mads)
+- Commit: uncommitted, on `master` at 161c403; `scripts/run_on_gpu.cmd` (new), `scripts/complete_test_run.py`
+
+**What.** Mads has time on a school PC with an RTX 5090 and wants to run plans from `Complete_Test_Gui.py` there, carried on a USB
+stick. The GUI itself always scores on the CPU; `complete_test_run.py` (headless, GPU) already existed. Added:
+`scripts/run_on_gpu.cmd PLAN.json` sets up Python and torch 2.14.1+cu130 (Blackwell-capable; cu126 is not) in
+`%LOCALAPPDATA%\dad-gpu-venv` on the host on first use, checks that CUDA sees a GPU, then runs `complete_test_run.py`.
+`complete_test_run.load_plan` now also takes a drone file from the plan's own folder when it is neither at its path nor under
+`data/`. `--workers N` runs N workers shared round-robin over the GPUs (mixing is CPU work; before, one GPU meant one worker).
+The stick (D:, FAT32) holds a copy of the clone without `.venv`, `.git`, the Google Drive dataset junctions, `artifacts/upload` and
+the Edge Impulse key.
+
+**Checks.** `uv pip install --dry-run` resolves torch 2.14.1+cu130. A one-drone cut of Nicolai's `ModifiedFINALTest.json` (11 rounds,
+4 detectors, `--gpus 0`) ran on this laptop's CPU in 68 s, about 4.4 s per round; the insects Pd layer was not in the render cache
+and was rendered here (Pure Data is needed on any PC lacking a render). The same cut with the clip only beside the plan and
+`--workers 3` merged 11 of 11 rounds. No CUDA run: this laptop has no NVIDIA GPU, so the GPU path is not verified.
+
+**Found.** Nicolai's two plans are very large: `ModifiedFINALTest.json` is 1,122,741 rounds (420 drone variants x 3 levels x 81
+backgrounds x 11 starts), `RealFINALTest.json` 5,651,426 rounds (35 clips x 14,641 backgrounds x 11 starts). At the laptop's
+4.4 s per round the first is about 57 days. The real plan's 35 clips (`data/extracted/All/ITU_ARIS_interval_*.wav`, ITU ARIS: scoring
+only) are not on this PC.
+
+**Result.** No detection numbers.
+
+## 328 - Where a complete-test round spends its time; correction to entry 327
+
+- Date: 2026-12-03
+- Type: Measurement (asked for by Mads)
+- Commit: uncommitted, on `master` at 161c403
+
+**What.** cProfile of one worker on the one-drone cut of `ModifiedFINALTest.json` from entry 327 (11 rounds, 4 detectors, CPU,
+this laptop): `python -m cProfile scripts/complete_test_run.py mod_small.json --gpus 0 --shard 0 --of 1`.
+
+**Result.** 56 s in all. Scoring (`score_round`) 43.8 s, about 4.0 s per round: the networks' forward passes 37.1 s (conv2d 13.5,
+GRU 12.1, max-pool 7.7) and the log-mel features (`featurise`, numpy) 6.3 s. Mixing (`mix_round`) 0.33 s, about 0.03 s per round;
+the window and layer SNRs 2.0 s. Entry 327 and what I told Mads assumed the mixing dominates; it does not, on the CPU the
+networks do. On a GPU the forward passes should shrink most; features and SNRs (about 0.7 s per round here) stay on the CPU,
+which is what `--workers` spreads. Not measured on a GPU.
+
+## 329 - A gauge plan and script for speed and worker count; ITU ARIS intervals rebuilt for the real plan
+
+- Date: 2026-12-03
+- Type: Tooling (asked for by Mads)
+- Commit: uncommitted, on `master` at 161c403; `plans/gauge_plan.json`, `scripts/gauge_workers.py`, `scripts/gauge_gpu.cmd` (new),
+  `scripts/run_on_gpu.cmd`
+
+**What.** `plans/gauge_plan.json` is a cut of Nicolai's `ModifiedFINALTest.json` with the same 4 detectors, both clips and all
+layers: 3 speeds, pitches 1.0 and 1.1, 75 dB only, the first level of each layer, cars and helicopter on and off, `step_s` 5:
+148 rounds, 592 detector runs. `scripts/gauge_workers.py` runs it through `complete_test_run.py` once per worker count
+(default 1, 2, 4, ... up to the CPU threads), times each run whole, and extrapolates the `*FINALTest.json` plans by detector
+runs at the best count. `scripts\gauge_gpu.cmd` does this after `run_on_gpu.cmd`'s CUDA setup.
+
+`RealFINALTest.json` needs `data/extracted/All/ITU_ARIS_interval_*.wav`, not on this PC. Extracted the ITU ARIS v1.1.0 zip
+(Mads's Google Drive copy, unchanged) to `data/extracted/ITU_ARIS_Lab/` and ran `scripts/aris_intervals.py` (entry 140):
+35 intervals, 2263 s, every overlap diff 0. Used only to score finished detectors (CLAUDE.md section 5). Copied to the stick.
+
+**Checks.** Gauge on this laptop's CPU (12 threads, `--gpus 0 --workers 1,2`): 1 worker 710.5 s (4.80 s per round), 2 workers 431.3 s
+(2.91 s per round). At the 2-worker rate (1.37 detector runs/s) `ModifiedFINALTest.json` would take about 38 days and
+`RealFINALTest.json` about 95 days on this laptop. A one-clip, 2-round cut of `RealFINALTest.json` ran (no new Pd render needed).
+Not run on a GPU.
+
+**Result.** No detection numbers.

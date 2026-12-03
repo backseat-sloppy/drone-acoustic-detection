@@ -13,6 +13,10 @@ exclude:
   - sound_taxonomy.md
   - supervisor_notes.md
   - war_shaped_noise.md
+  - previous-research-ml.tex
+  - previous-research-ml.bib
+  - previous-research-ml.pdf
+  - future-work-transformer.tex
   - Gemfile
   - Gemfile.lock
   - vendor
