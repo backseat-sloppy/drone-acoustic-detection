@@ -19454,3 +19454,188 @@ models are judged on their own confidence in the three tests, not against a base
 (`src/dad/models/baseline.py`, `src/dad/live.py`, `dad compare`); nothing was deleted.
 
 **Result.** No run. No number changes.
+
+## 319 - Findings draft for the live demo test (test 3), from the two runs without the ITU ARIS drones
+
+- Date: 2026-12-02
+- Type: Write-up and analysis of existing scorings (requested for the report's findings section); nothing scored again, no model or setting changed
+- Commit: uncommitted, on `master` at 0cf05da; `docs/findings-live-demo-test.md` (new); scratch script `findings_stats.py`, not kept in the repo
+- Data: `artifacts/complete_test/FINAL TEST/FINAL_PHYS_COMPLETE_no_Steady_10_Steady_07` and `..._VirtualEdition_no_Steady_10_Steady_07` (entry 310), chosen by the requester
+
+**What.** A findings draft built from `summary.csv` and `rounds.csv` of the two folders. New figures, beyond entry 310, computed from rounds.csv:
+time before impact of the first alarm at each detector's own threshold (`lead_s`), per distractor on or off, and paired array minus virtual differences.
+
+**Conditions.** As entries 300 and 310: 240 drone rounds (drone1_2 and drone_2, 120 each) and 8 no-drone rounds, 20 s rounds, 1 s window and 125 ms hop,
+own thresholds (it30 0.4646, it30.5 0.4539), buffer 1 s, war soundscape and wind in every round, cars/helicopter/insects in all 8 combinations. No baselines
+(`comb`, `lgbm`) in the plan.
+
+| Array (virtual) | it30 | it30.5 |
+|---|---|---|
+| Alarm before impact | 239/240 (237/240) | 237/240 (236/240) |
+| Lead, mean / median (s) | 6.14 / 6.98 (5.50 / 6.23) | 5.82 / 6.98 (5.36 / 5.73) |
+| Lead at least 3 s | 206/240 (184/240) | 191/240 (184/240) |
+| FPR, all 17 112 no-drone windows | 0.0207 (0.0753) | 0.0146 (0.0524) |
+| No-drone rounds with a false alarm | 3/8 (3/8) | 2/8 (3/8) |
+| Mean confidence, drone / no-drone windows | 0.475 / 0.060 (0.404 / 0.092) | 0.442 / 0.060 (0.419 / 0.075) |
+
+Array, recall and mean lead: helicopter off 0.598 / 7.16 s, on 0.386 / 5.11 s (it30); 0.581 / 6.99, 0.354 / 4.63 (it30.5). Cars and insects move recall by
+0.03 or less. No distractors (30 rounds): 0.591 / 7.64 s (it30), 0.580 / 7.33 s (it30.5); all three: 0.361 / 4.85, 0.328 / 4.26.
+Paired array minus virtual (240 rounds, 95 % bootstrap over rounds, too narrow since rounds share two files): recall +0.080 (0.062 to 0.099) it30, +0.030
+(0.011 to 0.050) it30.5; FPR -0.056 (-0.072 to -0.041), -0.039 (-0.051 to -0.027).
+
+**Caveats written into the draft.** The subset excludes both ITU ARIS drones after their results were seen (entries 308 and 310), so the full 488-round
+result of entry 300 stays the result of record and is quoted beside it; no baselines; only 8 no-drone rounds; one room and day. Not checked: whether
+drone1_2 and drone_2 or their sessions were in the detectors' training data. `lead_s` counts the first single crossing, so a spurious crossing during the
+drone phase counts as a detection. The reading that the helicopter lowers false alarms by lowering confidence overall is not tested.
+
+## 320 - Live demo test: drones caught and time before impact at thresholds set by the number of false alarms
+
+- Date: 2026-12-02
+- Type: Analysis of existing scorings (requested: "1 false alarm gives this many drones caught, mean and median time before impact; 2 false alarms ..."); nothing scored again
+- Commit: uncommitted, on `master` at 0cf05da; scratch scripts `fa_sweep.py` and `fa_curve.py` (import `Complete_Test_Gui`: `load_test`, `nodrone_mask`, `round_curves`), not kept in the repo
+- Data: the two folders of entry 319. Output: `docs/findings-live-demo-test.md` (finding 7), `docs/figures/live_demo_caught_vs_false_alarms.png`
+
+**Method.** No-drone audio = `nodrone_mask` hops (no-drone rounds, and drone rounds before the drone and after impact + 1 s buffer): 17 112 hops, 35.6 min per detector.
+A false alarm is an event, a run of consecutive no-drone hops at or above the threshold. For N = 0, 1, 2, 3, 5, 10, 20, 50 the threshold is the lowest with at most N events,
+halfway between neighbouring no-drone scores (N = 0: just above the highest). An approach is caught if a window at least half drone and not after impact reaches the threshold;
+time before impact is from the first such window (as `lead_times`). Event counts are not monotone in the threshold (lower thresholds can merge alarms); the lowest qualifying threshold is used.
+
+| Array: N (per hour) | it30 thr / caught / mean, median s | it30.5 thr / caught / mean, median s |
+|---|---|---|
+| 0 (0) | 0.9978 / 100 of 240 / 2.72, 2.31 | 0.9818 / 144 / 3.19, 3.00 |
+| 1 (1.7) | 0.9974 / 110 / 2.71, 2.25 | 0.9815 / 145 / 3.19, 3.00 |
+| 2 (3.4) | 0.9964 / 119 / 3.08, 2.50 | 0.9770 / 153 / 3.39, 3.00 |
+| 5 (8.4) | 0.9916 / 157 / 3.45, 3.00 | 0.9640 / 171 / 3.56, 3.12 |
+| 10 (17) | 0.9697 / 197 / 4.22, 3.88 | 0.9407 / 188 / 3.97, 3.38 |
+| 50 (84) | 0.7570 / 234 / 5.27, 5.88 | 0.6419 / 233 / 5.31, 5.62 |
+| own (180 / 119 events) | 0.4646 / 239 / 6.15, 7.00 | 0.4539 / 237 / 5.83, 7.00 |
+
+Virtual, the same: N = 0 27 and 51 caught; N = 2 142 and 109; N = 10 168 and 186; own thresholds 333 and 270 events. The full tables (with N = 3, 20, at least 3 s before impact) are in the findings file.
+
+**Hygiene.** These thresholds are chosen on the test sources (the two own drones and the test backgrounds). They describe an operating curve and are not a validated
+setting. If a threshold from these tables is adopted for the detectors, test results will have steered a design choice (CLAUDE.md section 5), and it must be re-checked on
+audio not used here. The ITU ARIS drones are not in these folders. There are no baselines (`comb`, `lgbm`), and 35.6 min of no-drone audio is little ("0 per hour" means fewer than about 1 in 35 min).
+The palette validator of the chart was not run (no `node` on this PC); the chart uses the reference palette's slots 1 and 2. Checked: the chart's curve at 1.7 and 3.4 per hour matches
+the table (110 and 119 of 240 for it30 on the array). Not run: `pytest`.
+
+## 321 - A PDF evaluation report of the live demo test for it30.5, physical test first
+
+- Date: 2026-12-02
+- Type: Write-up (requested: a long PDF with the conclusions, it30.5 only, presented as favourably as possible, mostly the physical test, a short comparison with the virtual test; report, evaluation, discussion, conclusion)
+- Commit: uncommitted, on `master` at 0cf05da; `scripts/report_test3/report_figs.py` and `build_pdf.py` (new)
+- Commands: `uv run python scripts/report_test3/report_figs.py`; `uv run --with reportlab python scripts/report_test3/build_pdf.py`
+- Output: `docs/reports/live_demo_test_it30.5_report.pdf` (9 pages), figures and `numbers.json` in `docs/figures/report_test3/`
+
+**What.** The same two folders as entries 319-320, it30.5 CRNN ir s0 only. Nothing scored again. Numbers new beyond entries 319-320 (all from rounds.csv, scores.npz, window_snr.npz):
+mean confidence by time before impact over the 240 approaches (0.28 at 7 s, 0.37 at 5 s, 0.56 at 3 s, 0.69 at 2 s, 0.73 at 1 s; no-drone mean 0.059, 99th percentile 0.54);
+share of drone windows over the own threshold by window SNR (digital, 3 dB bins: 16 % at -25.5 dB, 43 % at -19.5, 64 % at -10.5, 80 % at -1.5, 92 % at +10.5 dB, with a dip to
+66 % at +1.5 dB that is not explained); per condition at the own threshold and at the 2-false-alarm threshold (e.g. helicopter on 117/120 caught, 4.6 s before impact; off 120/120, 7.0 s).
+
+**How it is framed.** Strengths first (key results box), the model comparison left out as asked. The report keeps a limitations section that states: the ITU ARIS drones were
+removed after their results were seen, with the full-test numbers (recall 0.29, 72 % of drone rounds detected, Steady_10 0.002); the operating points are chosen on the test data; only
+35.6 min of no-drone audio; one room and day; training-data overlap of the two drones not checked; no baselines. Physical-vs-virtual uses entries 304-306 (ablation and room model) for
+the explanation. The palette validator was not run (no `node`). Checked by eye: every page rendered to PNG (pypdfium2) and read; the numbers in the text come from `numbers.json`.
+Not run: `pytest`.
+
+## 322 - Method section draft: expert interviews, the iterative process counted, and the reasons for the three tests
+
+- Date: 2026-12-02
+- Type: Write-up (requested: a method section; research methodology with the interviews and the iterative process quantified and checked, and for each test why it was done this way and what it should show)
+- Commit: uncommitted, on `master` at 0cf05da; `docs/method-section.md`, `scripts/report_method/iterations.csv` and `tally.py` (new)
+- Command: `uv run python scripts/report_method/tally.py`
+
+**What.** A draft of the report's method section. Nothing was trained or scored. Sources: the three interview transcriptions (`docs/Transcriptions/`), `REQUIREMENTS.md`,
+`docs/evaluation-methods.md`, `docs/supervisor_notes.md` and this report's iteration boxes and entries 021, 032, 039, 127, 149-150, 179, 187-191, 260, 280, 292-293 and 300.
+
+**The count.** `iterations.csv` classifies by hand the 34 unique iterations of the "Iterations at a glance" table. For each it records what changed, whether a request
+from a team member or the supervisor started it or the previous result alone did, the outcome of its own pre-stated rule, and whether a council came first. Iteration 24 has no
+logged verdict; iterations 30 and 30.5 failed their rules narrowly but were carried forward. The tally gives 33 experiments plus one final-model training (iteration 6). Outcomes:
+5 held, 3 held in part, 22 failed, 2 failed narrowly but were carried forward, 1 without a verdict. By lever: training data 19 (4 held), training settings 4 (1 held, 3 in part),
+model family 4, frontend 3 and decision stage 2 (all failed), labels 1 (failed). Initiator: 12 evidence-led (3 held fully or in part) and 21 requested (5); requests made up 8 of
+the first 16 experiments and 13 of the last 17. A council came before 13 iterations; 16 councils in all (entries headed "Council", plus 086). The script also checks the boxes:
+all 34 have the change, the reason, the hypothesis and the judging rule, and 33 say what was kept the same (iteration 1 does not). There are 430 entry headings and dated
+entries from 2026-10-09 to 2026-12-02.
+
+**Judgement in the count.** "Requested" and "evidence" are a judgement, because most requests also cite evidence. The outcome is the box's own rule, so a "failed" iteration
+may still have improved its main readout. Duplicated iteration numbers (21, 22, 23 and 25 are used twice) are counted as separate iterations, in log order.
+
+**Open points in the draft**, marked [CHECK] for the authors:
+- Section 2's numeric success criteria contradict "no numeric pass marks".
+- The test 1 run of record (entry 179: 10 excerpts, drone at 60 dB, war varied from 30 to 90 dB) differs from the specified design (35 drones, war at 90 dB, drone 60-100 dB).
+- Test 2's run used ITU ARIS Steady_07.
+- Test 3 used the average of two microphones (entry 293), while the method says one microphone; the ITU ARIS drones were removed after their results were seen.
+- Interview dates and the appendix number are not in the repo.
+
+The project's AI disclosure (`docs/ai-disclosure.md`) says GenAI was not used to write the paper; this draft was written by Claude on request, which the authors must reconcile.
+Not run: `pytest` (no code under test changed).
+## 323 - Method section: the testing methodology rewritten with how to read each test's data
+
+- Date: 2026-12-02
+- Type: Write-up (requested: for all three tests, why they were done this way, what they should give, and how the data should be interpreted)
+- Commit: uncommitted, on `master` at 0cf05da; `docs/method-section.md` (section 5.2 replaced)
+
+**What.** Section 5.2 of entry 322's draft now has a shared part (5.2.1) and, for each test, design, why, what it should give and how to read the data. Nothing was
+run. New sources beyond entry 322: entries 292, 303 and 304. The reading notes rest on logged facts:
+- Set level against measured SNR: war 90 dB over a 60 dB drone gave a median measured SNR of -13.9 dB (entry 179).
+- Cars against the drone in test 1: 76.7 % without a drone against 80.2 % with one, it9 CRNN (entry 179).
+- Per-file spread: Steady_05 30.4 %, Steady_07 above 91 % (entry 179).
+- Unclipped war above about 110 dB in test 2 (entry 187).
+- Test 3's physical-virtual difference is the acoustic chain only, because the war track and digital SNR are equal (entry 304).
+- Bootstrap over rounds is too narrow, because rounds share recordings (entry 304).
+- The two-microphone average is about 4 dB down overall and about 6 dB at 1-4 kHz (entry 292).
+- The 95 % upper bound of about 5 false alarms per hour after 0 events in 35.6 min (rule of three: 3 / 0.594 h).
+
+Two reasons from the first draft were taken out as unsupported: why every second of 3-7 s is weighted equally, and why several start times were used. The baselines missing from
+the runs of record of tests 1 and 3 are now a [CHECK]. Not run: `pytest`.
+## 324 - Report section draft: the decisions of the iterative process, fitted to Previous Research
+
+- Date: 2026-12-02
+- Type: Write-up (requested: a section of at most three pages on the active choices of the iterative process, not a log, for example the frontend choice, why and with what result, ending in an analysis of the process; then fitted to the report's Section 2, Previous Research, pasted by the requester)
+- Commit: uncommitted; `docs/iterative-process-section.md` (new)
+
+**What.** Six decisions, each with its reason and logged result, tied to the terms and citation keys of Section 2.1: judging on unseen rigs after the recording-chain shortcut (iterations 1-2);
+giving up range for pooling and speed perturbation (3-5); keeping the log-mel frontend against MFCC and a linear spectrogram (entry 094) and later alternatives; separating the operating point
+from separation (entry 127) and the failed transfer learning (13-14); confidence-based judging with a development copy of test 1 (entries 180, 272); the world simulator (iterations 25-30.5,
+entries 273, 300). Ends with an analysis of the process. Nothing was trained or scored; every number is quoted from the entries named in the draft. About 1,650 words plus one table.
+
+**Correction to the request.** The request described the frontend decision as a move from MFE to MFCC. The log shows the opposite: MFCC was tested in iteration 9 and lost (FPV mean 0.485
+against 0.669), and the log-mel frontend (MFE) was kept. The draft states it that way.
+
+**Open points ([CHECK] in the draft):** the section number; the 99 % detection figure of the findings draft excludes both ITU ARIS drones, removed after their results were seen, so the full
+result (72 % of 480 approaches, entry 300) is given beside it. As for entry 322, `docs/ai-disclosure.md` says GenAI was not used to write the paper, which the authors must reconcile.
+Not run: `pytest` (no code changed).
+
+## 325 - The iterative-process section rewritten in LaTeX, more technical, without d3set and Lund figures; correction to entry 324
+
+- Date: 2026-12-02
+- Type: Write-up (requested: more technical content like the frontend decision, as LaTeX to paste into Overleaf)
+- Commit: uncommitted; `docs/iterative-process-section.tex` (new); `docs/iterative-process-section.md` of entry 324 deleted, superseded
+
+**What.** Five decisions, each with its mechanism and logged numbers: the paired probe and the recording-chain shortcut (entries 014, 020); pooling and speed perturbation, with the
+Doppler factor at 50 m/s (343/293 = 1.17) as the reason for the 0.8-1.25 range (entry 037); the frontend comparison with input sizes and bin widths and a table of the later rejected
+frontends (entries 094, 156, 173, 192, 213, 228); the threshold-free comparison of the negative recipes (entry 127) and PANNs; the world simulator with its parameters, chain twins,
+class prior and room response (entries 241, 260, 273, 280, 300). Ends with the process analysis. Three tables; needs `booktabs`. Nothing trained or scored.
+
+**Correction to entry 324.** That draft quoted Lund figures (frontend table, UAV16 line) and a d3set difference. Their licences do not allow publication (`docs/model-iterations.md`),
+so the LaTeX version uses only FPV, Nightjar, UAV16, ITU ARIS and the mower session. The decision-on-confidence section of entry 324 was folded into the analysis to make room.
+
+**Open points.** Three citation keys are guessed (Tejera2024, Chen2026, AlEmadi2021) and marked in the file header. The 99 % figure note stays as a LaTeX comment. Two
+mechanisms are marked untested in the text (linear spectrogram on the mower, bandpass and 6-8 kHz). Page length not verified: no LaTeX compiler on this PC; about 1,450 words of
+prose and three tables. AI disclosure as entries 322 and 324. Not run: `pytest`.
+
+## 326 - Entries 319-325 renumbered after syncing with origin/master
+
+- Date: 2026-12-03
+- Type: Bookkeeping (requested: "fix conflicts and commit"); nothing run or scored
+- Commit: the commit that adds this entry, on `master` after fast-forwarding from 0cf05da to 9a798f9
+
+**What.** Entries 319-325 were written on this PC as 312-318 while origin/master gained its own entries 312-318 (iteration 32, the GUI monitor, the
+dropped baseline rule). Git merged the two blocks without a textual conflict, which left every number from 312 to 318 used twice. The entries from this
+PC were not yet committed, so they were renumbered by adding 7 (312 became 319, ... 318 became 325), with their references to each other. Their text is
+otherwise unchanged. Pointers to them were updated in `docs/findings-live-demo-test.md`, `docs/method-section.md`, `docs/iterative-process-section.tex`,
+`scripts/report_test3/report_figs.py` and `scripts/report_test3/build_pdf.py`. The PDF of entry 321 was rebuilt with
+`uv run --with reportlab python scripts/report_test3/build_pdf.py` so that its source note reads "entries 300, 304-306, 308-311, 319-321".
+Figures were not regenerated (their content does not cite entries).
+
+**Left as found.** origin/master already has two entries numbered 314 ("Iteration 32 code and server run started" and "The GUI monitor finds the GUI
+whatever case its file name is typed in"). They are not renumbered here, because both are committed and the report is append-only.

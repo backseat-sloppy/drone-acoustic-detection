@@ -1,0 +1,186 @@
+% =====================================================================
+% Iterative process section, draft (report entry 325 logs it).
+% Needs \usepackage{booktabs} in the preamble.
+% Citation keys taken from Section 2 where known. CHECK-KEY: replace these
+% guessed keys with the ones in your .bib file: Tejera2024 (Tejera-Berengue
+% et al., 2024), Chen2026 (Chen et al., 2026), AlEmadi2021 (Al-Emadi et al., 2021).
+% CHECK: the section number/placement in the report.
+% Every number comes from docs/REPORT.md (entry numbers in the comments).
+% No d3set or Lund figures are given: their licences do not allow it.
+% =====================================================================
+
+\section{The iterative process: decisions and their consequences}
+\label{sec:iterative}
+
+The detector was developed over 34 iterations, most of them small steps with one change and a pass rule fixed
+before training. A few decisions changed the direction of the work. This section describes five of them, the
+evidence behind each and what it led to, in the terms of Section~2.1. Unless stated otherwise, windows are
+1\,s of 16\,kHz audio, and recall is read at 10\,\% false alarms on the held-out rig's own no-drone audio.
+
+\subsection{Decision 1: A high validation score is treated as a possible shortcut}
+
+The first CNN, trained on drones from one dataset (DDL) against everyday sounds from another (FSD50K), reached
+a validation AUC of 0.99, but its score \emph{rose} with distance to the drone. To measure what the network
+responded to, we built a paired probe: 1,500 background windows were scored alone and with a sound added at
+0\,dB in-band SNR, and the AUC of ``with'' against ``alone'' was computed. Both members of a pair share the
+recording chain, so the probe cannot be passed by recognising a site (entry 014).
+
+The probe exposed the shortcut of Section~2.1.5 \cite{geirhos_shortcut_2020}: DDL audio from beyond 150\,m,
+where no drone is audible, raised the score as much as a DDL drone within 50\,m (AUC 0.96 against 0.95). Even an
+ordinary FSD50K sound gave 0.61, likely because DDL is continuous while FSD50K clips have silent gaps. We decided
+to train only on drones audible in their own recording, each mixed into a background, and to judge every model
+on recording chains it had never seen. Transfer AUC rose to 0.93--0.95 and the score now fell with distance
+(entry 020). This set the evaluation standard for the rest of the project.
+
+\subsection{Decision 2: Range is given up for diversity and speed perturbation}
+
+At 100--200\,m the DJI Mini 2 was about 1\,dB above the background at best, and recall there stayed at chance
+(0.02--0.04) whatever we tried: real far drones, drones attenuated before mixing \cite{Tejera2024}, a 2\,s window
+or averaging up to 8 consecutive scores. We therefore stopped pursuing range and tested data diversity instead:
+pooling every rig except the held-out one, and speed perturbation \cite{ko_audio_2015} by a random factor of
+0.8--1.25. The range is physically motivated: by the Doppler relation of Section~2.1.4, a drone approaching at
+50\,m/s is heard at $c/(c-v) = 343/293 \approx 1.17$ times its frequency, inside the perturbation range. On the
+three held-out FPV campaigns, mean recall rose from 0.614 (pool) to 0.655 (pool + speed), with gains of 5.8 and
+6.3 points on two campaigns and none on the third (DS-CNN, three seeds; entry 037). The negatives were perturbed
+too, so that a resampled spectrum with its top band emptied could not become a drone cue. The recipe became the
+base of every later model trained on recorded data.
+
+\subsection{Decision 3: The log-mel frontend is kept}
+
+Section~2.1.2 gives arguments for three frontends, so iteration~9 compared them with everything else fixed:
+64 log-mel bands from 25\,ms frames (input $64\times98$ per window), the first 20 MFCCs of the same log-mel
+($20\times98$), and a linear STFT spectrogram with a 64\,ms frame ($509\times98$). The linear arm was meant to
+resolve the harmonic comb: a 25\,ms frame gives 40\,Hz bins, too coarse for harmonics spaced 100--300\,Hz apart,
+while 64\,ms gives 15.6\,Hz. For MFCC we expected no gain, since the DCT makes a harmonic stack non-local for a
+CNN and the truncation removes narrow tonal lines.
+
+\begin{table}[h]
+\centering\small
+\caption{Frontend comparison (DS-CNN, three seeds; entry 094). Mower: share of mower-only windows flagged at
+the threshold frozen at 5\,\% false alarms on validation.}
+\label{tab:frontend}
+\begin{tabular}{lcccc}
+\toprule
+Frontend & FPV mean & Nightjar 0--50\,m & Nightjar 100--200\,m & Mower false alarms \\
+\midrule
+Log-mel, 64 bands, 25\,ms  & 0.669 & 0.389 & 0.024 & 35\,\% \\
+MFCC, 20 coefficients      & 0.485 & 0.211 & 0.067 & 29\,\% \\
+Linear STFT, 64\,ms        & 0.692 & 0.644 & 0.038 & 48\,\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+MFCC lost 18 points on the FPV campaigns and 31 points on the worst one (\texttt{ariel\_25.02}); its lower
+mower false-alarm rate came from detecting less. This supports Section~2.1.2: MFCCs suit classical classifiers,
+not CNNs. The linear spectrogram behaved in the opposite way from its hypothesis. It gained 26 points within
+50\,m of the Nightjar rig, where the harmonic lines are clear, but only 2.3 points on FPV (5 required), and it
+flagged 12 points more mower audio. A finer frequency axis helps when the drone is loud, but it did not help tell
+a drone from another motor; a plausible reading, not tested, is that a mower's comb resolved more sharply looks
+\emph{more} like a drone's. We kept the
+log-mel frontend. Table~\ref{tab:frontend2} shows that the later attempts to change it failed for the same kind
+of reason: they hurt on noise rather than on the drone.
+
+\begin{table}[h]
+\centering\small
+\caption{Later frontend changes, all rejected (entries 156, 173, 192, 213, 228).}
+\label{tab:frontend2}
+\begin{tabular}{p{3.4cm}p{10cm}}
+\toprule
+Change & Decisive result \\
+\midrule
+128 mel bands, 50\,ms frame & No gain; much worse on the mower for the CRNN \\
+Wiener gain (noise median across frequency) & Kept only 66\,\% of the drone's harmonic-line bins at 0\,dB SNR (80\,\% required) and 34\,\% at $-10$\,dB, while lowering the background by only 2.3\,dB; not trained \\
+Bandpass 80\,Hz--6\,kHz & Mower false alarms DS-CNN 15\,\%$\to$40\,\%, CRNN 17\,\%$\to$36\,\%; the networks appear to use 6--8\,kHz to tell a mower from a drone (untested) \\
+PCEN instead of the log \cite{wang_trainable_2017} & Wind alone, no drone: 37--50\,\% confidence against 1--3\,\%. PCEN keeps onsets, so the fluctuating energy of wind likely resembles a drone's band-wise modulation \\
+8--11\,kHz band (22.05\,kHz input) & $+0.015$ AUC on near drones (0.783$\to$0.798), nothing at range, where air absorption removes this band first \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Decision 4: The operating point is separated from the separation}
+
+To reduce false alarms on engines and steady noise, iterations 11 and 12 added harder negatives: synthetic steady
+noise, then real FSD50K confusers (engines, vehicles, insects, water). At the frozen threshold they looked like a
+trade-off: fewer false alarms, fewer drones found. Following Section~2.1.5 \cite{fawcett_introduction_2006}, we
+compared the recipes without a threshold (Table~\ref{tab:matched}).
+
+\begin{table}[h]
+\centering\small
+\caption{ITU ARIS drone windows against 9,164 unseen no-drone windows, CRNN (entry 127).}
+\label{tab:matched}
+\begin{tabular}{lcccc}
+\toprule
+Training recipe & AUC & Recall @ 10\,\% FA & Recall @ 5\,\% FA & Flagged at frozen threshold \\
+\midrule
+it9 CRNN (reference, 1 seed)          & 0.937 & 0.767 & 0.452 & 78\,\% \\
+\texttt{simdist}, 3 seeds             & 0.930 & 0.729 & 0.393 & 71\,\% \\
++ steady noise (it.~11)               & 0.917 & 0.625 & 0.332 & 37\,\% \\
++ real confusers (it.~12)             & 0.932 & 0.736 & 0.418 & 42\,\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The confuser recipe flagged 42\,\% of drone windows against 71\,\% at the frozen threshold, yet at matched false
+alarms it separated exactly as well (AUC 0.932 against 0.930). Harder negatives make validation harder, so the
+threshold frozen at 5\,\% false alarms lands higher; the network did not improve. From then on, models were
+compared at matched false-alarm rates. With the data levers of the recorded pool exhausted, we tried transfer
+learning (Section~2.1.3): a linear probe on PANNs CNN14 \cite{kong_panns_2020} underfit (training accuracy 0.81,
+AUC 0.84 against 0.93), and one untuned LP-FT setup \cite{kumar_fine-tuning_2022} failed its gates.
+
+\subsection{Decision 5: The recorded pool is replaced by a simulated acoustic world}
+
+Adding a fifth rig, the 16-channel UAV16 recordings, lowered recall on its own held-out batches (CRNN 0.86 to
+0.83) and on an unseen rig: the networks were still learning recording chains. After a council, we replaced the
+recorded pool (iteration~25). Training drones came only from clean hover recordings at 1 and 5\,m, sent through
+the propagation model of Section~2.1.4 \cite{Chen2026}: approach or fly-by at 0--60\,m/s, 10--400\,m, at
+5--120\,m height over a microphone at 1.5\,m, with $1/r$ spreading, Doppler shift, ISO 9613-1 air absorption and
+one ground reflection, mixed over war, wind or background beds at $-20$ to $+10$\,dB in-band SNR. Half of the
+no-drone windows carried the drone dataset's own no-drone recording through the identical path (``chain
+twins''), so both classes share the recording chain, the remedy of Section~2.1.5.
+
+On simulated validation with held-out drones and backgrounds, the simulator CRNN reached AUC 0.976 against
+0.772 for a CRNN trained on the recorded pool (a simulated readout, so it can only reject), and it flagged chain twins less often than plain backgrounds (4.2\,\%
+against 5.7\,\%), so the shortcut was not learned (entry 241). Three further single changes refined it:
+
+\begin{itemize}
+\item \textbf{Quiet scenes} (iteration 27): confidence on digital silence fell from 0.53 to 0.002.
+\item \textbf{50\,\% instead of 75\,\% drone windows} (iteration 30): the class prior of Section~2.1.4 at work.
+  Confidence without a drone fell from 0.193 to 0.102 and the threshold from 0.75 to 0.48, while AUC (0.984)
+  and recall at 5\,\% false alarms (0.915) did not move: a rescaling, not a better separation (entry 260).
+\item \textbf{The test room's measured impulse response} on half the training windows (iteration 30.5): through
+  the room, the previous model's no-drone confidence rose from 0.102 to 0.163 and its AUC fell to 0.975; the new
+  model stayed at 0.111 and 0.983 (entry 280).
+\end{itemize}
+
+On the same development audio (two of our own drone recordings at 50--150\,km/h, with war, wind, car and
+helicopter layers), the simulator model and the recorded-pool model had the same AUC (0.785 against 0.791), but at 1\,\% false alarms the
+simulator model found 0.52 of the drone windows against 0.18 (entry 273). The AUC hid the difference because the
+older model earned its area at false-alarm rates above 5\,\%, which no detector would run at. In the final test
+in the speaker array, the iteration~30.5 model raised an alarm in 72\,\% of 480 drone approaches with 1.2\,\% of
+no-drone windows flagged (entry 300).
+% CHECK: the 99 % figure of the findings draft excludes both ITU ARIS drones, which were removed after their
+% results were seen (entries 308, 310). State the full result next to it.
+
+\subsection{Analysis of our own iterative process}
+
+\textbf{What worked.} Fixing the hypothesis and pass rule before each run made negative results informative: two
+of three iterations failed their own rule, and each still ruled out a direction under controlled conditions. The
+decisive steps were analyses rather than new models: the paired probe (Decision~1), the threshold-free
+comparison (Decision~4) and the chain twins (Decision~5) all asked what a number actually measured. Consistent with
+the literature, where CRNNs perform close to CNNs \cite{AlEmadi2021}, our gains came from data and evaluation, not
+from the network, the frontend or post-processing.
+
+\textbf{What we would do differently.} First, we pivoted too slowly: entry 127 showed that the recorded-pool
+recipes had plateaued, yet more than ten further iterations worked on that pool, partly because the success
+criteria changed four times. Second, the line between development and test was not always held: results on the
+sealed ITU ARIS test steered a model ranking, the final-test subset was chosen after its results were seen, and
+the last two iterations were carried forward although they narrowly failed their rules. Each case is reported,
+but each weakens the claim that test results are unbiased. Third, many comparisons rested on one seed or a few
+clips, and the baselines were missing from the final test runs. Finally, requested iterations grew from half of
+the first 16 experiments to 13 of the last 17. They succeeded as often as evidence-led ones (24\,\% against
+25\,\%), but left less room for the threshold-free analyses behind our main insights.
+
+\textbf{Overall}, the process worked best as a way of killing ideas quickly and cheaply under rules fixed in
+advance, and was weakest where those rules were relaxed. A future project should fix the success criteria and the
+development test set before the first iteration, and set an explicit point at which a plateaued line of work is
+abandoned.
