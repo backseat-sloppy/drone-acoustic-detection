@@ -1,0 +1,150 @@
+{
+ "plan": {
+  "kind": "real",
+  "length_s": 20.0,
+  "drones": [
+   "C:/Users/egson/OneDrive/Dokumenter/GitHub/drone-acoustic-detection/data/extracted/All/ITU_ARIS_interval_00.wav",
+   "C:/Users/egson/OneDrive/Dokumenter/GitHub/drone-acoustic-detection/data/extracted/All/ITU_ARIS_interval_01.wav",
+   "C:/Users/egson/OneDrive/Dokumenter/GitHub/drone-acoustic-detection/data/extracted/All/ITU_ARIS_interval_02.wav",
+   "C:/Users/egson/OneDrive/Dokumenter/GitHub/drone-acoustic-detection/data/extracted/All/ITU_ARIS_interval_03.wav",
+   "C:/Users/egson/OneDrive/Dokumenter/GitHub/drone-acoustic-detection/data/extracted/All/ITU_ARIS_interval_04.wav",
+   "C:/Users/egson/OneDrive/Dokumenter/GitHub/drone-acoustic-detection/data/extracted/All/ITU_ARIS_interval_05.wav",
+   "C:/Users/egson/OneDrive/Dokumenter/GitHub/drone-acoustic-detection/data/extracted/All/ITU_ARIS_interval_06.wav",
+   "C:/Users/egson/OneDrive/Dokumenter/GitHub/drone-acoustic-detection/data/extracted/All/ITU_ARIS_interval_07.wav",
+   "C:/Users/egson/OneDrive/Dokumenter/GitHub/drone-acoustic-detection/data/extracted/All/ITU_ARIS_interval_08.wav",
+   "C:/Users/egson/OneDrive/Dokumenter/GitHub/drone-acoustic-detection/data/extracted/All/ITU_ARIS_interval_09.wav",
+   "C:/Users/egson/OneDrive/Dokumenter/GitHub/drone-acoustic-detection/data/extracted/All/ITU_ARIS_interval_10.wav",
+   "C:/Users/egson/OneDrive/Dokumenter/GitHub/drone-acoustic-detection/data/extracted/All/ITU_ARIS_interval_11.wav",
+   "C:/Users/egson/OneDrive/Dokumenter/GitHub/drone-acoustic-detection/data/extracted/All/ITU_ARIS_interval_12.wav",
+   "C:/Users/egson/OneDrive/Dokumenter/GitHub/drone-acoustic-detection/data/extracted/All/ITU_ARIS_interval_13.wav",
+   "C:/Users/egson/OneDrive/Dokumenter/GitHub/drone-acoustic-detection/data/extracted/All/ITU_ARIS_interval_14.wav",
+   "C:/Users/egson/OneDrive/Dokumenter/GitHub/drone-acoustic-detection/data/extracted/All/ITU_ARIS_interval_15.wav",
+   "C:/Users/egson/OneDrive/Dokumenter/GitHub/drone-acoustic-detection/data/extracted/All/ITU_ARIS_interval_16.wav",
+   "C:/Users/egson/OneDrive/Dokumenter/GitHub/drone-acoustic-detection/data/extracted/All/ITU_ARIS_interval_17.wav",
+   "C:/Users/egson/OneDrive/Dokumenter/GitHub/drone-acoustic-detection/data/extracted/All/ITU_ARIS_interval_18.wav",
+   "C:/Users/egson/OneDrive/Dokumenter/GitHub/drone-acoustic-detection/data/extracted/All/ITU_ARIS_interval_19.wav",
+   "C:/Users/egson/OneDrive/Dokumenter/GitHub/drone-acoustic-detection/data/extracted/All/ITU_ARIS_interval_20.wav",
+   "C:/Users/egson/OneDrive/Dokumenter/GitHub/drone-acoustic-detection/data/extracted/All/ITU_ARIS_interval_21.wav",
+   "C:/Users/egson/OneDrive/Dokumenter/GitHub/drone-acoustic-detection/data/extracted/All/ITU_ARIS_interval_22.wav",
+   "C:/Users/egson/OneDrive/Dokumenter/GitHub/drone-acoustic-detection/data/extracted/All/ITU_ARIS_interval_23.wav",
+   "C:/Users/egson/OneDrive/Dokumenter/GitHub/drone-acoustic-detection/data/extracted/All/ITU_ARIS_interval_24.wav",
+   "C:/Users/egson/OneDrive/Dokumenter/GitHub/drone-acoustic-detection/data/extracted/All/ITU_ARIS_interval_25.wav",
+   "C:/Users/egson/OneDrive/Dokumenter/GitHub/drone-acoustic-detection/data/extracted/All/ITU_ARIS_interval_26.wav",
+   "C:/Users/egson/OneDrive/Dokumenter/GitHub/drone-acoustic-detection/data/extracted/All/ITU_ARIS_interval_27.wav",
+   "C:/Users/egson/OneDrive/Dokumenter/GitHub/drone-acoustic-detection/data/extracted/All/ITU_ARIS_interval_28.wav",
+   "C:/Users/egson/OneDrive/Dokumenter/GitHub/drone-acoustic-detection/data/extracted/All/ITU_ARIS_interval_29.wav",
+   "C:/Users/egson/OneDrive/Dokumenter/GitHub/drone-acoustic-detection/data/extracted/All/ITU_ARIS_interval_30.wav",
+   "C:/Users/egson/OneDrive/Dokumenter/GitHub/drone-acoustic-detection/data/extracted/All/ITU_ARIS_interval_31.wav",
+   "C:/Users/egson/OneDrive/Dokumenter/GitHub/drone-acoustic-detection/data/extracted/All/ITU_ARIS_interval_32.wav",
+   "C:/Users/egson/OneDrive/Dokumenter/GitHub/drone-acoustic-detection/data/extracted/All/ITU_ARIS_interval_33.wav",
+   "C:/Users/egson/OneDrive/Dokumenter/GitHub/drone-acoustic-detection/data/extracted/All/ITU_ARIS_interval_34.wav"
+  ],
+  "drone_levels": [
+   60.0
+  ],
+  "layers": {
+   "war soundscape": [
+    60.0
+   ],
+   "wind (Pd)": [
+    5.0,
+    10.0,
+    15.0,
+    20.0,
+    25.0,
+    30.0,
+    35.0,
+    40.0,
+    45.0,
+    50.0
+   ],
+   "cars": [
+    5.0,
+    10.0,
+    15.0,
+    20.0,
+    25.0,
+    30.0,
+    35.0,
+    40.0,
+    45.0,
+    50.0
+   ],
+   "helicopter": [
+    5.0,
+    10.0,
+    15.0,
+    20.0,
+    25.0,
+    30.0,
+    35.0,
+    40.0,
+    45.0,
+    50.0
+   ],
+   "insects": [
+    3.0,
+    6.0,
+    9.0,
+    12.0,
+    15.0,
+    18.0,
+    21.0,
+    24.0,
+    27.0,
+    30.0
+   ]
+  },
+  "detectors": [
+   "it30 CRNN half s1",
+   "it30.5 CRNN ir s0"
+  ],
+  "step_s": 1.0,
+  "no_drone_rounds": true,
+  "soundscape_start_s": null,
+  "synth": {
+   "drone_seed": 1,
+   "pscale": 0.85,
+   "elev_deg": 40.0
+  },
+  "speeds": null,
+  "pitches": null,
+  "pitch_random": false,
+  "approach": {
+   "closest_m": 1.0,
+   "doppler": false,
+   "reverb": false
+  },
+  "pd_settings": {
+   "wind": {
+    "speed_ms": [
+     10.0
+    ],
+    "reso": [
+     40.0
+    ]
+   },
+   "cars": {
+    "speed_kmh": [
+     50.0
+    ],
+    "dist_m": [
+     50.0
+    ]
+   }
+  },
+  "also_without": [
+   "wind (Pd)",
+   "cars",
+   "helicopter",
+   "insects"
+  ],
+  "final_evaluation": false,
+  "car_engines": null,
+  "car_once": true,
+  "fa_percentile": 95.0,
+  "war_file": "WarSoundScape/WarSoundScape.wav",
+  "live": null,
+  "buffer_after_s": 1.0
+ }
+}
