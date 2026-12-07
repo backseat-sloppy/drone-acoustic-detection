@@ -355,3 +355,32 @@ activity; the authors excluded games and simulations.
   stays an outside check.
 - **Not verified:** that no clip contains a drone. No video title contains drone, UAV, FPV,
   quadcopter, Bayraktar, Shahed or loitering, but the audio has not been listened to.
+
+## Added on 2026-12-02: real war recordings from Freesound (no-drone background for false alarms)
+
+Ten recordings of real war-zone sound, found on Freesound by searching for long files (sorted by
+duration, at least 3 to 5 minutes). Downloaded as Freesound's public "hq" MP3 previews from
+`cdn.freesound.org/previews/`, because the original files need a Freesound login. The previews are
+lossy MP3 at 44.1/48 kHz; the frontend runs at 16 kHz, so only the band below 8 kHz is used.
+
+- **Fetched:** 2026-12-02, with `curl` into `data/freesound_war/`. Each file name starts with its
+  Freesound sound id; the page is `https://freesound.org/s/<id>/`.
+
+  | File | Licence | Minutes | Bytes | MD5 | Note |
+  |---|---|---|---|---|---|
+  | `632276_zeshoog_shelling_kharkiv-hq.mp3` | CC0 | 24.20 | 32,520,971 | `0c6199138c51efe81d3d05038dc77797` | Kharkiv, one take, raw (recordist) |
+  | `666985_Tomashevsky_ifv_interior_ukraine-hq.mp3` | CC BY-NC 4.0 | 10.50 | 14,500,992 | `c5b73b75246aa15f6459afdae8936c03` | inside an infantry fighting vehicle, Ukraine 2022 |
+  | `410296_YleArkisto_infantry_front_1958-hq.mp3` | CC BY 4.0 | 10.13 | 13,722,528 | `0a46794f25935fcd801b84f01ec9b42b` | YLE archive, 1958 mix from analogue tape |
+  | `258204_YleArkisto_artillery_distant-hq.mp3` | CC BY 4.0 | 4.13 | 5,502,000 | `7c44db8eeeb27ed7ebf37cefbe40a753` | YLE archive, mix |
+  | `705703_4187appaloosa_gaza_morning-hq.mp3` | CC0 | 4.89 | 6,590,314 | `6ee30955ed346306e69198c23f11e61d` | screen capture of a rooftop livestream, Gaza 2023-10-13 |
+  | `161346_qubodup_marines_firefight-hq.mp3` | CC0 | 4.07 | 5,162,033 | `2329151446790bee0db9fbf3d0ecb936` | from US Marines videos |
+  | `624153_Reznichenko_lviv_air_raid_siren-hq.mp3` | CC BY-NC 4.0 | 4.06 | 5,410,320 | `00f6b73c229b37c51ed5bddb9399d2b9` | Lviv 2022-03-14, iPhone, raw |
+  | `847842_alex36917_booms_birds_israel-hq.mp3` | CC0 | 3.26 | 4,372,773 | `7ed16dddaea95116a41e6716528bf1bd` | edited snippets |
+  | `624848_zeshoog_bomb_alert_lviv-hq.mp3` | CC BY-NC 4.0 | 2.78 | 3,649,440 | `86e05babd3aabc02ba4f01e81a28fe2e` | Lviv 2022-03-19 |
+  | `785113_joanasjoan_kyiv_anti_shahed_DRONE-hq.mp3` | CC BY 4.0 | 3.99 | 4,276,368 | `25178f1453eda9744f19a6b1a2ea559d` | **contains Shahed drones**: not a no-drone background |
+
+- **Attribution** (CC BY / BY-NC): zeshoog, Tomashevsky, YleArkisto, Reznichenko, joanasjoan, via
+  freesound.org. The BY-NC files are for research use only.
+- **Not verified:** that the nine "no-drone" files hold no drone. Nobody has listened to them through.
+  Where they were recorded is as stated by the uploaders.
+- **Not in `scripts/download_datasets.ps1`.**

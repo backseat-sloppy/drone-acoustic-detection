@@ -240,6 +240,9 @@ def pct_for_hours(hours: float) -> float:
     return 100 * (1 - 1 / n)
 
 
+FA_WINDOWS, FA_EVENTS = "windows", "events"                 # the Conclusions hours box: what one false alarm is
+
+
 def hours_for_pct(pct: float) -> float | None:
     """The false-alarm % as 1 false alarm per this many hours (None at 100 % and above: no rate)."""
     return None if pct >= 100 else HOP_S / ((1 - pct / 100) * 3600)
@@ -2376,6 +2379,38 @@ def fa_events(test: E.Test, det: str, scores: dict, thr: float) -> dict:
     return out
 
 
+def fa_threshold_events(test: E.Test, det: str, scores: dict, hours_per_alarm: float) -> dict | None:
+    """The lowest threshold at which `det` has at most 1 false alarm per `hours_per_alarm` hours of no-drone
+    audio, counted as fa_events counts them: a run of consecutive no-drone windows at or above the threshold
+    is one alarm, however many hops it lasts. The run's no-drone time H (no-drone rounds and the drone rounds'
+    parts without the drone) allows floor(H / hours_per_alarm) alarms. Exact, not a bisection: the count is
+    not monotone in the threshold (raising it can split one alarm in two), so every threshold where it can
+    change is tried. Each hop i opens an alarm at thr when lo_i < thr <= y_i, lo_i being the previous hop's
+    score if that hop is a no-drone window, else -inf; so alarms(thr) = #(y >= thr) - #(min(y, lo) >= thr).
+    -> dict(thr, windows, hours, allowed, alarms at thr), or None without no-drone windows."""
+    his, mins = [], []
+    for rnd in test.results:
+        s = scores.get(f"{rnd}|{det}")
+        if s is None:
+            continue
+        y = E.dwg.squash(s, test.thr[det]) if det == "comb" else np.asarray(s, float)
+        ok = nodrone_mask(test, rnd, det, len(y)) & np.isfinite(y)
+        prev_ok = np.r_[False, ok[:-1]]
+        lo = np.where(prev_ok, np.r_[-np.inf, y[:-1]], -np.inf)
+        his.append(y[ok])
+        mins.append(np.minimum(y, lo)[ok])
+    if not his or not sum(h.size for h in his):
+        return None
+    hi, mn = np.sort(np.concatenate(his)), np.sort(np.concatenate(mins))
+    n = hi.size
+    hours = n * HOP_S / 3600
+    allowed = int(np.floor(hours / hours_per_alarm + 1e-9))
+    cand = np.r_[np.unique(hi), np.nextafter(hi[-1], np.inf)]   # the last one: above every no-drone window
+    alarms = (n - np.searchsorted(hi, cand, "left")) - (n - np.searchsorted(mn, cand, "left"))
+    i = int(np.argmax(alarms <= allowed))                     # the last candidate always has 0 alarms
+    return dict(thr=float(cand[i]), windows=int(n), hours=hours, allowed=allowed, alarms=int(alarms[i]))
+
+
 def round_leads(curves: dict, thr: float) -> dict[int, float | None]:
     """Per drone round (round_curves), its own time before impact at thr: the earliest window at least half
     drone and no later than impact whose confidence is at or above thr. None: never before impact."""
@@ -2604,11 +2639,16 @@ class Conclusions(tk.Toplevel):
         self.v_fa_h = tk.StringVar()
         e_h = ttk.Entry(bar, textvariable=self.v_fa_h, width=7)
         e_h.pack(side="left")
-        ttk.Label(bar, text="hours  (Enter to apply)", style="Muted.TLabel").pack(side="left", padx=(2, 0))
+        ttk.Label(bar, text="hours, counted as").pack(side="left", padx=(2, 4))
+        self.v_fa_mode = tk.StringVar(value=FA_WINDOWS)      # how the hours box counts a false alarm
+        ttk.Combobox(bar, textvariable=self.v_fa_mode, values=(FA_WINDOWS, FA_EVENTS), state="readonly",
+                     width=7).pack(side="left")
+        ttk.Label(bar, text="(Enter to apply)", style="Muted.TLabel").pack(side="left", padx=(4, 0))
         self.l_fa_note = ttk.Label(bar, text="", style="Muted.TLabel")
         self.l_fa_note.pack(side="left", padx=(8, 0))
         e_fa.bind("<Return>", lambda e: self._apply_fa_pct())
         e_h.bind("<Return>", lambda e: self._apply_fa_hours())
+        self.v_fa_mode.trace_add("write", lambda *_: self._apply_fa_mode())
         self._sync_fa_hours()
         holder = ttk.Frame(self)
         self.scroll = tk.Canvas(holder, bg="white", highlightthickness=0)
@@ -2799,8 +2839,81 @@ class Conclusions(tk.Toplevel):
         det = t.plan.detectors[0] if t.plan.detectors else None
         return int(sum(np.sum(~np.isnan(v)) for v in nodrone_scores(t, det, self.scores))) if det else 0
 
+    def _events_mode(self) -> bool:
+        return self.v_fa_mode.get() == FA_EVENTS
+
+    def _fa_rule(self) -> dict:
+        """The threshold rule in use. Windows: the % box (a percentile of the no-drone windows; the hours box
+        is converted into it, one window = one alarm). Events: the hours box, at most 1 separate false alarm
+        (fa_events) per that many hours (fa_threshold_events). Raises ValueError on a bad box."""
+        if self._events_mode():
+            raw = self.v_fa_h.get().strip().replace(",", ".")
+            try:                                             # hours, or seconds as fmt_hours writes them ("2.5 s")
+                h = float(raw[:-1]) / 3600 if raw.endswith("s") else float(raw)
+            except ValueError:
+                raise ValueError("1 false alarm per: a number of hours, for example 1") from None
+            if not h > 0:
+                raise ValueError("1 false alarm per: a number of hours above 0")
+            return dict(kind=FA_EVENTS, hours=h, label=f"1 false-alarm event per {h:g} h")
+        pct = fa_pct(self.v_fa.get())
+        return dict(kind=FA_WINDOWS, pct=pct, label=f"{pct:g} % false-alarm")
+
+    def _fa_thr(self, det: str, rule: dict) -> tuple[float | None, int, str]:
+        """`det`'s threshold under `rule` -> (threshold or None, no-drone windows, how it was found)."""
+        t = self.test
+        if rule["kind"] == FA_EVENTS:
+            r = fa_threshold_events(t, det, self.scores, rule["hours"])
+            if r is None:
+                return None, 0, ""
+            how = (f"the lowest with at most {r['allowed']} separate false alarm{'s' * (r['allowed'] != 1)} in its "
+                   f"{60 * r['hours']:.1f} min of no-drone audio ({r['windows']} windows); {r['alarms']} at it")
+            if not r["allowed"]:
+                how += (f"; the run has under {rule['hours']:g} h without a drone, so no alarm is allowed: "
+                        "the threshold is just above the highest no-drone window")
+            return r["thr"], r["windows"], how
+        pct = rule["pct"]
+        thr, nwin = fa_threshold(t, det, self.scores, pct)
+        if thr is None:
+            return None, 0, ""
+        how = (f"{pct:g} % of its {nwin} no-drone windows lie below it" if pct < 100 else
+               f"the highest of its {nwin} no-drone windows" if pct == 100 else
+               f"{pct:g} % of the highest of its {nwin} no-drone windows: above every one"
+               + ("; over 100 % confidence, so never reached" if thr > 1 else ""))
+        return thr, nwin, how
+
+    def _apply_fa_mode(self) -> None:
+        if self._events_mode():                              # start from 1 h unless hours were typed: an empty box
+            raw = self.v_fa_h.get().strip()                  # (% at 100 or above) or seconds (a % like 95) is the
+            try:                                             # % box's rate, which means nothing as an event rate
+                ok = bool(raw) and not raw.endswith("s") and self._fa_rule() is not None
+            except ValueError:
+                ok = False
+            if not ok:
+                self.v_fa_h.set("1")
+        self._sync_fa_hours()
+        self.draw()
+
     def _sync_fa_hours(self) -> None:
-        """The hours box and the note from the % box: the rate it means, and whether this run can resolve it."""
+        """The hours box and the note from the % box: the rate it means, and whether this run can resolve it.
+        Events: the hours box is the rule, and the note says how many alarms this run's no-drone time allows."""
+        if self._events_mode():
+            try:
+                rule = self._fa_rule()
+                n = self._nodrone_windows()
+            except (ValueError, AttributeError, KeyError):
+                self.l_fa_note.configure(text="")
+                return
+            if not n:
+                self.l_fa_note.configure(text="")
+                return
+            h = n * HOP_S / 3600
+            k = int(np.floor(h / rule["hours"] + 1e-9))
+            note = (f"= at most {k} separate alarm{'s' * (k != 1)} (consecutive windows count once) in this run's "
+                    f"{60 * h:.1f} min without a drone")
+            if not k:
+                note += ": too short to measure it, the threshold is just the highest no-drone peak"
+            self.l_fa_note.configure(text=note)
+            return
         try:
             pct = fa_pct(self.v_fa.get())
         except ValueError:
@@ -2822,10 +2935,22 @@ class Conclusions(tk.Toplevel):
         self.l_fa_note.configure(text=note)
 
     def _apply_fa_pct(self) -> None:
+        if self._events_mode():                              # a % is a window rule: back to windows (redraws)
+            self.v_fa_mode.set(FA_WINDOWS)
+            return
         self._sync_fa_hours()
         self.draw()
 
     def _apply_fa_hours(self) -> None:
+        if self._events_mode():
+            try:
+                self._fa_rule()
+            except ValueError as e:
+                messagebox.showerror("False alarms", str(e), parent=self)
+                return
+            self._sync_fa_hours()
+            self.draw()
+            return
         try:
             pct = pct_for_hours(float(self.v_fa_h.get().strip().replace(",", ".")))
         except ValueError as e:
@@ -2844,7 +2969,7 @@ class Conclusions(tk.Toplevel):
         rounds that detect, with how many never did)."""
         t = self.test
         try:
-            pct = fa_pct(self.v_fa.get())
+            rule = self._fa_rule()
         except ValueError as e:
             return [str(e)]
         if not self.scores:
@@ -2854,7 +2979,7 @@ class Conclusions(tk.Toplevel):
         modified = t.plan.kind == "modified" and t.drones is not None
         out = []
         for d in dets:
-            thr, _ = fa_threshold(t, d, self.scores, pct)
+            thr, _, _ = self._fa_thr(d, rule)
             name = d if d != "comb" else "DSP (comb)"
             if thr is None:
                 out.append(f"{name}: no no-drone windows, no threshold.")
@@ -2869,7 +2994,7 @@ class Conclusions(tk.Toplevel):
                       f"{'' if len(hit) == len(ld) else f'; {len(ld) - len(hit)} never'})"
                       if hit else f"  ·  never detected before impact ({len(ld)} rounds)")
             out.append(s + f"  ·  threshold {100 * thr:.1f} %")
-        out.append(f"Each detector at its own threshold from the {pct:g} % false-alarm setting. A false alarm = consecutive "
+        out.append(f"Each detector at its own threshold from the {rule['label']} setting. A false alarm = consecutive "
                    "no-drone windows above it, counted once (no-drone rounds and the drone rounds outside the drone and its buffer).")
         return out
 
@@ -2886,7 +3011,7 @@ class Conclusions(tk.Toplevel):
         rounds and for the rounds with each background layer on, and per level of each layer that varies."""
         t, title = self.test, "False alarms: the threshold, and the time before impact at it"
         try:
-            pct = fa_pct(self.v_fa.get())
+            rule = self._fa_rule()
         except ValueError as e:
             return dict(title=title, cells=0, note=str(e), fa=None)
         if t.plan.kind != "modified":
@@ -2899,8 +3024,8 @@ class Conclusions(tk.Toplevel):
                              "outside the drone and its buffer): no threshold.")
         per = {}
         for d in dets:
-            thr, nwin = fa_threshold(t, d, self.scores, pct)
-            per[d] = dict(thr=thr, nwin=nwin, curves=round_curves(t, d, self.scores) if thr is not None else {})
+            thr, nwin, how = self._fa_thr(d, rule)
+            per[d] = dict(thr=thr, nwin=nwin, how=how, curves=round_curves(t, d, self.scores) if thr is not None else {})
         drone_rounds = [rnd for rnd in t.results if t.by_round[rnd]["drone"] is not None]
         groups = [("all rounds", drone_rounds)]
         for n in t.plan.layers:
@@ -2919,7 +3044,7 @@ class Conclusions(tk.Toplevel):
                 continue                                     # only on/off: already a bar on the left
             params.append((key, label))
         params += [(k, PD_LABELS[k]) for k in t.plan.pd_combos()[0] if len(values_of(t, k)) > 1]
-        fa = dict(pct=pct, per=per, groups=groups, params=params, dets=dets)
+        fa = dict(label=rule["label"], per=per, groups=groups, params=params, dets=dets)
         return dict(title=title, cells=1 + len(params), note="", fa=fa)
 
     def _roc_section(self, dets: list) -> dict:
@@ -2949,9 +3074,9 @@ class Conclusions(tk.Toplevel):
         if not rounds:
             return dict(title=title, cells=0, roc=None, note=f"No round in this run is \"{choice}\".")
         try:
-            pct = fa_pct(self.v_fa.get())
+            rule = self._fa_rule()
         except ValueError:
-            pct = None
+            rule = None
         per = {}
         for d in dets:
             pos, neg = roc_scores(t, d, self.scores, rounds, before)
@@ -2959,8 +3084,8 @@ class Conclusions(tk.Toplevel):
             if c is None:
                 per[d] = None
                 continue
-            thr = fa_threshold(t, d, self.scores, pct)[0] if pct is not None else None
-            how = f"{pct:g} % false-alarm threshold"
+            thr = self._fa_thr(d, rule)[0] if rule is not None else None
+            how = f"{rule['label']} threshold" if rule is not None else ""
             if thr is None:
                 thr, how = (0.5 if d == "comb" else t.thr[d]), "its own threshold"
             per[d] = dict(c=c, thr=thr, how=how, tpr=float(np.mean(pos >= thr)), fpr=float(np.mean(neg >= thr)))
@@ -3030,16 +3155,16 @@ class Conclusions(tk.Toplevel):
         if not self._snr:
             return dict(title=title, cells=0, snr=None, note="No drone round with a background: no SNR to measure.")
         try:
-            pct = fa_pct(self.v_fa.get())
+            rule = self._fa_rule()
         except ValueError:
-            pct = None
+            rule = None
         has_nd = self._nodrone_windows() > 0
         per = {}
         for d in dets:
             thr, how = None, ""
-            if pct is not None and has_nd:
-                thr = fa_threshold(t, d, self.scores, pct)[0]
-                how = f"{pct:g} % false-alarm threshold"
+            if rule is not None and has_nd:
+                thr = self._fa_thr(d, rule)[0]
+                how = f"{rule['label']} threshold"
             if thr is None:
                 thr, how = (0.5 if d == "comb" else t.thr[d]), "its own threshold"
             x, y = snr_pairs(t, d, self.scores, self._snr)
@@ -3118,7 +3243,7 @@ class Conclusions(tk.Toplevel):
         return lines
 
     def _draw_fa(self, axes, fa: dict) -> list[str]:
-        t, dets, pct = self.test, fa["dets"], fa["pct"]
+        t, dets, label = self.test, fa["dets"], fa["label"]
         col = (lambda d: self._color(d)) if len(dets) > 1 else (lambda d: COLORS.get(d, "#2a78d6"))
         lines = []
         ax = axes[0]
@@ -3127,13 +3252,9 @@ class Conclusions(tk.Toplevel):
         for j, d in enumerate(dets):
             p = fa["per"][d]
             if p["thr"] is None:
-                lines.append(f"False alarms {pct:g} % · {d}: no no-drone windows, no threshold")
+                lines.append(f"False alarms, {label} · {d}: no no-drone windows, no threshold")
                 continue
-            how = (f"{pct:g} % of its {p['nwin']} no-drone windows lie below it" if pct < 100 else
-                   f"the highest of its {p['nwin']} no-drone windows" if pct == 100 else
-                   f"{pct:g} % of the highest of its {p['nwin']} no-drone windows: above every one"
-                   + ("; over 100 % confidence, so never reached" if p["thr"] > 1 else ""))
-            lines.append(f"False alarms {pct:g} % · {d}: threshold {100 * p['thr']:.1f} % confidence ({how})")
+            lines.append(f"False alarms, {label} · {d}: threshold {100 * p['thr']:.1f} % confidence ({p['how']})")
             meds, tags = [], []
             for g, rnds in fa["groups"]:
                 s = group_lead(p["curves"], rnds, p["thr"])
@@ -3150,7 +3271,7 @@ class Conclusions(tk.Toplevel):
                     ax.text(x, m + 0.15, f"{m:.1f}\n{tag}", ha="center", fontsize=6.5)
         ax.set_xticks(range(len(names)), names, fontsize=8)
         ax.set(ylim=(0, E.DRONE_S + 1), ylabel="seconds before impact")
-        ax.set_title(f"avg detection before impact, {pct:g} % threshold (detected/all)",
+        ax.set_title(f"avg detection before impact, {label} threshold (detected/all)",
                      fontsize=10, loc="left", weight="bold")
         ax.axhline(3, color="#888", ls="--", lw=1)
         ax.grid(axis="y", color="#e8e8e8", lw=0.5)

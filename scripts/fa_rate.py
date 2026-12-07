@@ -43,10 +43,11 @@ def at_level(x: np.ndarray, db: float) -> np.ndarray:
 
 
 def score(sc, x: np.ndarray, batch: int = 512) -> np.ndarray:
-    ends = np.arange(WIN, len(x) + 1, HOP)
+    win = int(round(getattr(getattr(sc, "cfg", None), "window_seconds", WIN / SR) * SR))   # the model's own window (2 s models)
+    ends = np.arange(win, len(x) + 1, HOP)
     out = []
     for i in range(0, len(ends), batch):
-        out.append(np.asarray(sc.score(np.stack([x[e - WIN:e].astype(np.float32) for e in ends[i:i + batch]])), float))
+        out.append(np.asarray(sc.score(np.stack([x[e - win:e].astype(np.float32) for e in ends[i:i + batch]])), float))
     return np.concatenate(out) if out else np.zeros(0)
 
 
@@ -60,19 +61,28 @@ def main() -> None:
     ap.add_argument("--detector", default="it9 CRNN")
     ap.add_argument("--thresholds", type=float, nargs="+", default=None)
     ap.add_argument("--out", type=Path, default=ROOT / "artifacts/complete_test/fa_rate")
+    ap.add_argument("--files", type=Path, nargs="+", default=None,
+                    help="score these recordings (no drone) instead of the complete test's layers")
+    ap.add_argument("--levels", type=float, nargs="+", default=[60, 75, 90],
+                    help="dB SPL each --files recording is scaled to, as the war layer")
     a = ap.parse_args()
     thr, sc = E.load_detectors([a.detector])
     frozen = thr[a.detector]
     ths = a.thresholds or [round(frozen, 3), 0.9, 0.95, 0.99]
     sc = sc[a.detector]
 
+    cases = []                                                   # (group, name, signal)
+    if a.files:
+        for p in a.files:
+            x = load16(p)
+            for db in a.levels:
+                cases.append((f"{p.stem[:14]} {db:g} dB", p.stem, at_level(x, db)))
     war = load16(E.WAR_SOUNDSCAPE)
-    layers = sorted((ROOT / "artifacts/complete_test/layers").glob("*.wav"))
+    layers = [] if a.files else sorted((ROOT / "artifacts/complete_test/layers").glob("*.wav"))
     cars = [p for p in layers if p.name.startswith("cars_") and "sealed" not in p.name]
     winds = [p for p in layers if p.name.startswith("wind_")]
 
-    cases = []                                                   # (group, name, signal)
-    for db in (60, 75, 90):
+    for db in () if a.files else (60, 75, 90):
         cases.append((f"war {db} dB", "WarSoundScape", at_level(np.tile(war, 4), db)))   # 154 s: the loop 4 times
     for p in winds:
         x = load16(p)
@@ -97,7 +107,8 @@ def main() -> None:
                          **{f"alarms@{t:g}": alarms(s, t) for t in ths},
                          **{f"windows@{t:g}": int((s >= t).sum()) for t in ths}))
     a.out.mkdir(parents=True, exist_ok=True)
-    f = a.out / f"{a.detector.replace(' ', '_')}.csv"
+    tag = "" if not a.files else "_" + "+".join(p.stem.split("_")[0] for p in a.files)
+    f = a.out / f"{a.detector.replace(' ', '_')}{tag}.csv"
     with open(f, "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, list(rows[0]))
         w.writeheader()
