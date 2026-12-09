@@ -15,6 +15,7 @@ Generative AI models, including Claude and Copilot, have been used extensively i
 * Documenting machine learning model iterations.
 * Setting up testing environments.
 * Creating documentation pages.
+* Section drafts and wordings in the paper.
 * Other ad-hoc tasks during the project.
 
 
@@ -22,4 +23,3 @@ Conversely, GenAI has not been used for the following:
 
 * In-depth research and idea generation.
 * Unsupervised decision making in development.
-* Writing the paper.
