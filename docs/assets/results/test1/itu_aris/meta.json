@@ -1,0 +1,256 @@
+{
+ "source": {
+  "run": "real (ITU ARIS)",
+  "rounds_csv_rows": 11302852,
+  "plan_rounds": 5651426,
+  "built": "2026-12-16",
+  "script": "scripts/report_results/build_explorer_data.py",
+  "kind": "real"
+ },
+ "conditions": {
+  "window_s": 1.0,
+  "hop_s": 0.125,
+  "round_s": 20.0,
+  "step_s": 1.0,
+  "pooled": [
+   "start_s"
+  ],
+  "constant": {
+   "drone_level_db": "60",
+   "war soundscape": "60"
+  },
+  "approach": {
+   "closest_m": 1.0,
+   "doppler": false,
+   "reverb": false
+  },
+  "thresholds": {
+   "it30 CRNN half s1": 0.46457439661026,
+   "it30.5 CRNN ir s0": 0.4539233446121216
+  },
+  "reaction_s": 3.0
+ },
+ "detectors": [
+  {
+   "name": "it30 CRNN half s1",
+   "file": "it30_CRNN_half_s1.bin",
+   "threshold": 0.46457439661026
+  },
+  {
+   "name": "it30.5 CRNN ir s0",
+   "file": "it30.5_CRNN_ir_s0.bin",
+   "threshold": 0.4539233446121216
+  }
+ ],
+ "dims": [
+  {
+   "id": "drone",
+   "label": "Drone clip",
+   "values": [
+    "ITU_ARIS_00_000s.wav",
+    "ITU_ARIS_01_000s.wav",
+    "ITU_ARIS_02_000s.wav",
+    "ITU_ARIS_03_000s.wav",
+    "ITU_ARIS_05_000s.wav",
+    "ITU_ARIS_06_000s.wav",
+    "ITU_ARIS_08_000s.wav",
+    "ITU_ARIS_10_000s.wav",
+    "ITU_ARIS_11_000s.wav",
+    "ITU_ARIS_12_000s.wav",
+    "ITU_ARIS_13_000s.wav",
+    "ITU_ARIS_14_000s.wav",
+    "ITU_ARIS_15_000s.wav",
+    "ITU_ARIS_16_000s.wav",
+    "ITU_ARIS_17_000s.wav",
+    "ITU_ARIS_18_000s.wav",
+    "ITU_ARIS_19_000s.wav",
+    "ITU_ARIS_20_000s.wav",
+    "ITU_ARIS_21_000s.wav",
+    "ITU_ARIS_22_000s.wav",
+    "ITU_ARIS_22_122s.wav",
+    "ITU_ARIS_23_000s.wav",
+    "ITU_ARIS_23_094s.wav",
+    "ITU_ARIS_24_000s.wav",
+    "ITU_ARIS_25_000s.wav",
+    "ITU_ARIS_26_000s.wav",
+    "ITU_ARIS_27_000s.wav",
+    "ITU_ARIS_28_000s.wav",
+    "ITU_ARIS_30_000s.wav",
+    "ITU_ARIS_30_103s.wav",
+    "ITU_ARIS_31_000s.wav",
+    "ITU_ARIS_31_143s.wav",
+    "ITU_ARIS_32_000s.wav",
+    "ITU_ARIS_33_000s.wav",
+    "ITU_ARIS_34_000s.wav"
+   ],
+   "layer": false
+  },
+  {
+   "id": "wind (Pd)",
+   "label": "Wind",
+   "values": [
+    "off",
+    "5",
+    "10",
+    "15",
+    "20",
+    "25",
+    "30",
+    "35",
+    "40",
+    "45",
+    "50"
+   ],
+   "layer": true
+  },
+  {
+   "id": "cars",
+   "label": "Cars",
+   "values": [
+    "off",
+    "5",
+    "10",
+    "15",
+    "20",
+    "25",
+    "30",
+    "35",
+    "40",
+    "45",
+    "50"
+   ],
+   "layer": true
+  },
+  {
+   "id": "helicopter",
+   "label": "Helicopter",
+   "values": [
+    "off",
+    "5",
+    "10",
+    "15",
+    "20",
+    "25",
+    "30",
+    "35",
+    "40",
+    "45",
+    "50"
+   ],
+   "layer": true
+  },
+  {
+   "id": "insects",
+   "label": "Insects",
+   "values": [
+    "off",
+    "3",
+    "6",
+    "9",
+    "12",
+    "15",
+    "18",
+    "21",
+    "24",
+    "27",
+    "30"
+   ],
+   "layer": true
+  }
+ ],
+ "cells": 512435,
+ "layout": [
+  {
+   "field": "recall",
+   "type": "u16",
+   "offset": 0,
+   "scale": 6529.317343173431
+  },
+  {
+   "field": "fpr",
+   "type": "u16",
+   "offset": 1024870,
+   "scale": 45221.312394066736
+  },
+  {
+   "field": "delay",
+   "type": "u16",
+   "offset": 2049740,
+   "scale": 643.2883435582822
+  },
+  {
+   "field": "conf_drone",
+   "type": "u16",
+   "offset": 3074610,
+   "scale": 6619.808221181618
+  },
+  {
+   "field": "conf_no_drone",
+   "type": "u16",
+   "offset": 4099480,
+   "scale": 30435.81306564878
+  },
+  {
+   "field": "detected",
+   "type": "u8",
+   "offset": 5124350,
+   "scale": 1.0
+  },
+  {
+   "field": "false_alarm",
+   "type": "u8",
+   "offset": 5636785,
+   "scale": 1.0
+  },
+  {
+   "field": "delay_n",
+   "type": "u8",
+   "offset": 6149220,
+   "scale": 1.0
+  }
+ ],
+ "constants": {
+  "rounds": 11.0,
+  "lead_3s": 0.0,
+  "lead": 0.0,
+  "recall_n": 11.0,
+  "fpr_n": 11.0,
+  "lead_n": 0.0,
+  "conf_drone_n": 11.0,
+  "conf_no_drone_n": 11.0
+ },
+ "no_drone": {
+  "dims": [
+   "wind (Pd)",
+   "cars",
+   "helicopter",
+   "insects"
+  ],
+  "cells": 14641,
+  "layout": [
+   {
+    "field": "fpr",
+    "type": "u16",
+    "offset": 6661656,
+    "scale": 716203.9285714286
+   },
+   {
+    "field": "conf_no_drone",
+    "type": "u16",
+    "offset": 6690938,
+    "scale": 300634.30317479395
+   },
+   {
+    "field": "false_alarm",
+    "type": "u8",
+    "offset": 6720220,
+    "scale": 1.0
+   }
+  ],
+  "constants": {
+   "rounds": 1.0,
+   "fpr_n": 1.0,
+   "conf_no_drone_n": 1.0
+  }
+ }
+}

@@ -1,0 +1,256 @@
+{
+ "source": {
+  "run": "Real2part1 + Real2part2 (Fraunhofer)",
+  "rounds_csv_rows": 11302852,
+  "plan_rounds": 5651426,
+  "built": "2026-12-16",
+  "script": "scripts/report_results/build_explorer_data.py",
+  "kind": "real"
+ },
+ "conditions": {
+  "window_s": 1.0,
+  "hop_s": 0.125,
+  "round_s": 20.0,
+  "step_s": 1.0,
+  "pooled": [
+   "start_s"
+  ],
+  "constant": {
+   "drone_level_db": "60",
+   "war soundscape": "60"
+  },
+  "approach": {
+   "closest_m": 1.0,
+   "doppler": false,
+   "reverb": false
+  },
+  "thresholds": {
+   "it30 CRNN half s1": 0.46457439661026,
+   "it30.5 CRNN ir s0": 0.4539233446121216
+  },
+  "reaction_s": 3.0
+ },
+ "detectors": [
+  {
+   "name": "it30 CRNN half s1",
+   "file": "it30_CRNN_half_s1.bin",
+   "threshold": 0.46457439661026
+  },
+  {
+   "name": "it30.5 CRNN ir s0",
+   "file": "it30.5_CRNN_ir_s0.bin",
+   "threshold": 0.4539233446121216
+  }
+ ],
+ "dims": [
+  {
+   "id": "drone",
+   "label": "Drone clip",
+   "values": [
+    "Phantom4_linear_05.wav",
+    "Phantom4_linear_06.wav",
+    "Phantom4_linear_11.wav",
+    "Phantom4_linear_13.wav",
+    "Phantom4_linear_17.wav",
+    "Phantom4_linear_18.wav",
+    "Phantom4_linear_24.wav",
+    "Phantom4_linear_26.wav",
+    "Phantom4_linear_27.wav",
+    "Phantom4_linear_28.wav",
+    "Phantom4_linear_29.wav",
+    "Phantom4_linear_30.wav",
+    "Phantom4_linear_32.wav",
+    "Phantom4_random_01.wav",
+    "Phantom4_random_02.wav",
+    "Phantom4_random_03.wav",
+    "Phantom4_random_07.wav",
+    "Phantom4_random_08.wav",
+    "Phantom4_random_09.wav",
+    "Phantom4_random_12.wav",
+    "Phantom4_random_15.wav",
+    "Phantom4_random_20.wav",
+    "Phantom4_random_23.wav",
+    "Phantom4_random_25.wav",
+    "Phantom4_static_04.wav",
+    "Phantom4_static_10.wav",
+    "Phantom4_static_14.wav",
+    "Phantom4_static_16.wav",
+    "Phantom4_static_19.wav",
+    "Phantom4_static_21.wav",
+    "Phantom4_static_22.wav",
+    "Phantom4_static_31.wav",
+    "Phantom4_static_33.wav",
+    "Phantom4_static_34.wav",
+    "Phantom4_static_35.wav"
+   ],
+   "layer": false
+  },
+  {
+   "id": "wind (Pd)",
+   "label": "Wind",
+   "values": [
+    "off",
+    "5",
+    "10",
+    "15",
+    "20",
+    "25",
+    "30",
+    "35",
+    "40",
+    "45",
+    "50"
+   ],
+   "layer": true
+  },
+  {
+   "id": "cars",
+   "label": "Cars",
+   "values": [
+    "off",
+    "5",
+    "10",
+    "15",
+    "20",
+    "25",
+    "30",
+    "35",
+    "40",
+    "45",
+    "50"
+   ],
+   "layer": true
+  },
+  {
+   "id": "helicopter",
+   "label": "Helicopter",
+   "values": [
+    "off",
+    "5",
+    "10",
+    "15",
+    "20",
+    "25",
+    "30",
+    "35",
+    "40",
+    "45",
+    "50"
+   ],
+   "layer": true
+  },
+  {
+   "id": "insects",
+   "label": "Insects",
+   "values": [
+    "off",
+    "3",
+    "6",
+    "9",
+    "12",
+    "15",
+    "18",
+    "21",
+    "24",
+    "27",
+    "30"
+   ],
+   "layer": true
+  }
+ ],
+ "cells": 512435,
+ "layout": [
+  {
+   "field": "recall",
+   "type": "u16",
+   "offset": 0,
+   "scale": 30591.967711376023
+  },
+  {
+   "field": "fpr",
+   "type": "u16",
+   "offset": 1024870,
+   "scale": 45221.31239406672
+  },
+  {
+   "field": "delay",
+   "type": "u16",
+   "offset": 2049740,
+   "scale": 695.3315649867374
+  },
+  {
+   "field": "conf_drone",
+   "type": "u16",
+   "offset": 3074610,
+   "scale": 19295.299726866353
+  },
+  {
+   "field": "conf_no_drone",
+   "type": "u16",
+   "offset": 4099480,
+   "scale": 30435.81306564878
+  },
+  {
+   "field": "detected",
+   "type": "u8",
+   "offset": 5124350,
+   "scale": 1.0
+  },
+  {
+   "field": "false_alarm",
+   "type": "u8",
+   "offset": 5636785,
+   "scale": 1.0
+  },
+  {
+   "field": "delay_n",
+   "type": "u8",
+   "offset": 6149220,
+   "scale": 1.0
+  }
+ ],
+ "constants": {
+  "rounds": 11.0,
+  "lead_3s": 0.0,
+  "lead": 0.0,
+  "recall_n": 11.0,
+  "fpr_n": 11.0,
+  "lead_n": 0.0,
+  "conf_drone_n": 11.0,
+  "conf_no_drone_n": 11.0
+ },
+ "no_drone": {
+  "dims": [
+   "wind (Pd)",
+   "cars",
+   "helicopter",
+   "insects"
+  ],
+  "cells": 14641,
+  "layout": [
+   {
+    "field": "fpr",
+    "type": "u16",
+    "offset": 6661656,
+    "scale": 716203.9285714286
+   },
+   {
+    "field": "conf_no_drone",
+    "type": "u16",
+    "offset": 6690938,
+    "scale": 300634.30317479395
+   },
+   {
+    "field": "false_alarm",
+    "type": "u8",
+    "offset": 6720220,
+    "scale": 1.0
+   }
+  ],
+  "constants": {
+   "rounds": 1.0,
+   "fpr_n": 1.0,
+   "conf_no_drone_n": 1.0
+  }
+ }
+}

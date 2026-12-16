@@ -1,0 +1,281 @@
+{
+ "source": {
+  "run": "modified",
+  "rounds_csv_rows": 4490964,
+  "plan_rounds": 1122741,
+  "built": "2026-12-16",
+  "script": "scripts/report_results/build_explorer_data.py",
+  "kind": "modified"
+ },
+ "conditions": {
+  "window_s": 1.0,
+  "hop_s": 0.125,
+  "round_s": 20.0,
+  "step_s": 1.0,
+  "pooled": [
+   "start_s"
+  ],
+  "constant": {
+   "war soundscape": "60"
+  },
+  "approach": {
+   "closest_m": 1.0,
+   "doppler": true,
+   "reverb": false,
+   "ground": true,
+   "angle_deg": 10.0,
+   "mic_h": 1.5,
+   "outdoor_reverb": true,
+   "critical_m": 100.0
+  },
+  "thresholds": {
+   "it9 CRNN": 0.4827928543090821,
+   "it19 CRNN colour s1": 0.6119648814201356,
+   "it30 CRNN half s1": 0.46457439661026,
+   "it30.5 CRNN ir s0": 0.4539233446121216
+  },
+  "reaction_s": 3.0
+ },
+ "detectors": [
+  {
+   "name": "it9 CRNN",
+   "file": "it9_CRNN.bin",
+   "threshold": 0.4827928543090821
+  },
+  {
+   "name": "it19 CRNN colour s1",
+   "file": "it19_CRNN_colour_s1.bin",
+   "threshold": 0.6119648814201356
+  },
+  {
+   "name": "it30 CRNN half s1",
+   "file": "it30_CRNN_half_s1.bin",
+   "threshold": 0.46457439661026
+  },
+  {
+   "name": "it30.5 CRNN ir s0",
+   "file": "it30.5_CRNN_ir_s0.bin",
+   "threshold": 0.4539233446121216
+  }
+ ],
+ "dims": [
+  {
+   "id": "file",
+   "label": "Drone",
+   "values": [
+    "drone1_2_Audio_2_raw_00m14-00m24.wav",
+    "drone_2_Audio_2_raw_0127-0137.wav"
+   ],
+   "layer": false,
+   "labels": [
+    "AnechoicDrone_1",
+    "AnechoicDrone_2"
+   ]
+  },
+  {
+   "id": "speed_kmh",
+   "label": "Speed (km/h)",
+   "values": [
+    "80",
+    "85",
+    "90",
+    "95",
+    "100",
+    "105",
+    "110",
+    "115",
+    "120",
+    "125",
+    "130",
+    "135",
+    "140",
+    "145",
+    "150",
+    "155",
+    "160",
+    "165",
+    "170",
+    "175",
+    "180"
+   ],
+   "layer": false
+  },
+  {
+   "id": "pitch",
+   "label": "Pitch factor",
+   "values": [
+    "0.8",
+    "0.85",
+    "0.9",
+    "0.95",
+    "1",
+    "1.05",
+    "1.1",
+    "1.15",
+    "1.2",
+    "1.25"
+   ],
+   "layer": false
+  },
+  {
+   "id": "drone_level_db",
+   "label": "Drone level at 1 m (dB SPL)",
+   "values": [
+    "70",
+    "75",
+    "80"
+   ],
+   "layer": false
+  },
+  {
+   "id": "wind (Pd)",
+   "label": "Wind",
+   "values": [
+    "off",
+    "25",
+    "50"
+   ],
+   "layer": true
+  },
+  {
+   "id": "cars",
+   "label": "Cars",
+   "values": [
+    "off",
+    "5",
+    "50"
+   ],
+   "layer": true
+  },
+  {
+   "id": "helicopter",
+   "label": "Helicopter",
+   "values": [
+    "off",
+    "25",
+    "50"
+   ],
+   "layer": true
+  },
+  {
+   "id": "insects",
+   "label": "Insects",
+   "values": [
+    "off",
+    "20",
+    "30"
+   ],
+   "layer": true
+  }
+ ],
+ "cells": 102060,
+ "layout": [
+  {
+   "field": "recall",
+   "type": "u16",
+   "offset": 0,
+   "scale": 6845.437788018431
+  },
+  {
+   "field": "fpr",
+   "type": "u16",
+   "offset": 204120,
+   "scale": 12141.529017857143
+  },
+  {
+   "field": "delay",
+   "type": "u16",
+   "offset": 408240,
+   "scale": 659.2351505000868
+  },
+  {
+   "field": "lead",
+   "type": "u16",
+   "offset": 612360,
+   "scale": 683.5462842242504
+  },
+  {
+   "field": "conf_drone",
+   "type": "u16",
+   "offset": 816480,
+   "scale": 7283.946829103016
+  },
+  {
+   "field": "conf_no_drone",
+   "type": "u16",
+   "offset": 1020600,
+   "scale": 12867.612644305429
+  },
+  {
+   "field": "detected",
+   "type": "u8",
+   "offset": 1224720,
+   "scale": 1.0
+  },
+  {
+   "field": "false_alarm",
+   "type": "u8",
+   "offset": 1326780,
+   "scale": 1.0
+  },
+  {
+   "field": "lead_3s",
+   "type": "u8",
+   "offset": 1428840,
+   "scale": 1.0
+  },
+  {
+   "field": "delay_n",
+   "type": "u8",
+   "offset": 1530900,
+   "scale": 1.0
+  },
+  {
+   "field": "lead_n",
+   "type": "u8",
+   "offset": 1632960,
+   "scale": 1.0
+  }
+ ],
+ "constants": {
+  "rounds": 11.0,
+  "recall_n": 11.0,
+  "fpr_n": 11.0,
+  "conf_drone_n": 11.0,
+  "conf_no_drone_n": 11.0
+ },
+ "no_drone": {
+  "dims": [
+   "wind (Pd)",
+   "cars",
+   "helicopter",
+   "insects"
+  ],
+  "cells": 81,
+  "layout": [
+   {
+    "field": "fpr",
+    "type": "u16",
+    "offset": 1735020,
+    "scale": 108987.5543478261
+   },
+   {
+    "field": "conf_no_drone",
+    "type": "u16",
+    "offset": 1735182,
+    "scale": 122701.0478908091
+   },
+   {
+    "field": "false_alarm",
+    "type": "u8",
+    "offset": 1735344,
+    "scale": 1.0
+   }
+  ],
+  "constants": {
+   "rounds": 1.0,
+   "fpr_n": 1.0,
+   "conf_no_drone_n": 1.0
+  }
+ }
+}
