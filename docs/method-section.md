@@ -282,7 +282,7 @@ time, and how this depends on speed and background.
 #### 5.2.4 Test 3: Natural environment simulation (live demo test)
 
 **Design.** The detector ran live on a laptop while sound was played from a 39-speaker surround array in a
-semi-anechoic room at GN, driven from REAPER.
+sound-padded room at GN, driven from REAPER.
 - Two microphones in the array picked up the sound field, and the detector received their average (Fireface
   inputs 9 and 10).
 - Each round lasted 20 s. A war soundscape (60 dB, gunshots and human movement) and wind (25 dB) were always on.

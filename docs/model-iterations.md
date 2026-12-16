@@ -1,11 +1,11 @@
 ---
-title: Model iterations
+title: Model Iterations
 parent: Model Training
 layout: home
 nav_order: 1
 ---
 
-# Model iterations
+# Model Iterations
 {: .no_toc }
 
 A condensed account of how the detector was developed: every training
@@ -26,7 +26,7 @@ refer to it.
 
 ## How to read the numbers
 
-- **Recall** is the share of drone windows the detector flags; **false
+- **Recall** is the share of drone windows the detector flags. **False
   alarms** is the share of no-drone windows it flags. Unless stated
   otherwise a window is 1 s of 16 kHz mono audio.
 - **"At 10% own false alarms"** means the threshold is set so that 10% of
@@ -49,6 +49,8 @@ refer to it.
   first against a war soundscape, then with distractors (wind, cars,
   helicopter, insects). There are no numeric targets. See
   [The requirements become three tests](#the-requirements-become-three-tests).
+  For the final test, the paper replaced these with three research questions
+  (see [Purpose of the Project](purpose-of-project.html#aim-and-research-questions)).
 - **Confidence "pinned"** means a constant is added to each model's logit so
   that its confidence with a drone matches the reference model's. A gain that
   disappears when pinned is only the operating point moving.
@@ -73,41 +75,51 @@ refer to it.
 |---|---|---|---|---|
 | Phase 0 | Select, download, inspect and convert four datasets (DDL, DroneNoise, Halmstad, FSD50K) | Supervised training needs real, labelled audio | DDL has no no-drone recordings, so drone label and recording chain are confounded | Data ready, confound found |
 | 1 | Small CNN on DDL drones against FSD50K, with level removed, backgrounds mixed in and random EQ | The standard remedy for a confounded label | Validation AUC 0.99, but transfer AUC 0.85 and a score that *rises* with distance | **Failed.** The model learned the DDL site, not the drone |
-| 2 | Train only on drones that are loud in their own recording, each buried in a background; judge with a same-background probe | Iteration 1's faint, distant drones taught the background | Transfer AUC 0.93-0.95; about 23% false alarms at 95% recall on an unseen chain | **Hypothesis confirmed, target not met.** Stopped: more data needed |
+| 2 | Train only on drones that are loud in their own recording, each buried in a background. Judge with a same-background probe | Iteration 1's faint, distant drones taught the background | Transfer AUC 0.93-0.95. About 23% false alarms at 95% recall on an unseen chain | **Hypothesis confirmed, target not met.** Stopped: more data needed |
 | Phase 1 | New priorities (recall first, about 150 m) and four new datasets (Nightjar, d3set, Lund, Glasgow), two with no-drone audio from the drone's own rig | Iteration 2's request for data | At 100-200 m the drone is at the edge of audibility | Data ready |
-| 3 | Leave one rig out; weight positives toward 150 m with real far drones or simulated distance | Same-rig negatives allow far drones again | DJI Mini 2 (Nightjar) at 100-200 m: recall 0.04 at 10% false alarms, no better than chance | **Rejected.** Simulated distance helped a little; the audio holds too little drone at 150 m |
-| 4 | Average the scores of consecutive windows; a 2 s window | Per-window evidence at 150 m is weak | Mini 2 at 100-200 m still at chance; 2 s window adds nothing | **Rejected by its rule**, small consistent gain |
-| 5 | Pool every rig but the held-out one; speed perturbation 0.8-1.25 | Data diversity had never been tested; the scenario's drones are fast | Unseen FPV campaign 0.61 → 0.66 with speed perturbation; Mini 2 at 100-200 m still at chance | **Pooling + speed perturbation is the best recipe** |
-| 6 | Iteration 5's recipe trained once on every rig ("model 6") | A final model for the real test | Validation recall 0.83 at 5% false alarms; 55% false alarms on mower audio | Checkpoint, not evidence |
+| 3 | Leave one rig out. Weight positives toward 150 m with real far drones or simulated distance | Same-rig negatives allow far drones again | DJI Mini 2 (Nightjar) at 100-200 m: recall 0.04 at 10% false alarms, no better than chance | **Rejected.** Simulated distance helped a little. The audio holds too little drone at 150 m |
+| 4 | Average the scores of consecutive windows. A 2 s window | Per-window evidence at 150 m is weak | Mini 2 at 100-200 m still at chance. 2 s window adds nothing | **Rejected by its rule**, small consistent gain |
+| 5 | Pool every rig but the held-out one. Speed perturbation 0.8-1.25 | Data diversity had never been tested. The scenario's drones are fast | Unseen FPV campaign 0.61 → 0.66 with speed perturbation. Mini 2 at 100-200 m still at chance | **Pooling + speed perturbation is the best recipe** |
+| 6 | Iteration 5's recipe trained once on every rig ("model 6") | A final model for the real test | Validation recall 0.83 at 5% false alarms. 55% false alarms on mower audio | Checkpoint, not evidence |
 | 7 | Edge Impulse (MFE + small CNN) on upload-licensed data | Try the vendor toolchain for embedded deployment | Recall 0 off its training rig | **Negative.** Model 6 stays |
-| 8 | Edge Impulse on a pool of six datasets, one held out, level-normalised | Iteration 7 failed on a 50 dB level gap between rigs | In-distribution AUC 0.65 → 0.92; held-out result not published (licence) | **Negative.** Edge Impulse stopped |
+| 8 | Edge Impulse on a pool of six datasets, one held out, level-normalised | Iteration 7 failed on a 50 dB level gap between rigs | In-distribution AUC 0.65 → 0.92. Held-out result not published (licence) | **Negative.** Edge Impulse stopped |
 | 9 | Frontend only: log-mel (MFE) vs MFCC vs linear spectrogram | Supervisor's feedback: finer frequency resolution for harmonics | FPV mean: MFE 0.669, MFCC 0.485, linear 0.692 | **MFE stays** |
-| 10 | `it10-SynthDrone` | | | Not logged in the report yet |
+| 10 | Training on the `it10-SynthDrone` branch | Run by a team member on a separate branch | Its threshold came from a validation set it separated perfectly (AUC 1.0), so it says little about real audio (entry 098) | **Not logged.** The resulting it10 CNN is in the test GUIs, but the iteration itself was never written up in the report |
 | 11 | Steady synthetic noise as negatives and maskers (CRNN) | All networks alarmed on steady pink/brown noise | Pink/brown alarms to 0%, mower 38% → 13%, but ITU ARIS drones alarmed 71% → 37% of windows | **Failed its recall guards** |
-| 12 | Real FSD50K confusers (engines, vehicles, insects, water) as hard negatives | Synthetic noise cost real-drone recall | Confuser false alarms 31% → 18%, ITU ARIS drones 71% → 42%; same separation (AUC 0.932 vs 0.930) | **Failed its recall guards.** Recipes move the threshold, not the separation |
-| 13 | Frozen pretrained PANNs Cnn14 embedding + logistic regression | Training-data levers had run out | Mower false alarms 46%; separation AUC 0.84 vs CRNN 0.93 | **Failed** |
+| 12 | Real FSD50K confusers (engines, vehicles, insects, water) as hard negatives | Synthetic noise cost real-drone recall | Confuser false alarms 31% → 18%, ITU ARIS drones 71% → 42%. Same separation (AUC 0.932 vs 0.930) | **Failed its recall guards.** Recipes move the threshold, not the separation |
+| 13 | Frozen pretrained PANNs Cnn14 embedding + logistic regression | Training-data levers had run out | Mower false alarms 46%. Separation AUC 0.84 vs CRNN 0.93 | **Failed** |
 | 14 | PANNs Cnn14 fine-tuned end to end (LP-FT) | The frozen embedding underfit | Failed 2 of 3 gates, among them validation recall 0.59 (gate 0.77) | **Failed at go/no-go** (one untuned setup) |
-| 15 | Decision stage only: causal median and averaging several networks; new "war coupling" readout | War spikes appeared to lift the drone score | War mostly *lowers* the drone score; averaging cuts the coupling by 17-21% (30% required) | **Rejected** |
+| 15 | Decision stage only: causal median and averaging several networks. New "war coupling" readout | War spikes appeared to lift the drone score | War mostly *lowers* the drone score. Averaging cuts the coupling by 17-21% (30% required) | **Rejected** |
 | Req. | All requirements deleted and replaced by three tests judged in confidence (entries 148-150) | Decided by Mads and Nicolai | | No numeric targets from here on |
-| 16 | it9 CNN and CRNN retrained four ways: 600k training windows, 2 s window, wider networks, 128 mel bands | The it9 training settings had never been varied | 2 s window: the only change that passed for both networks †. 600k windows: mower false alarms CRNN 41% → 17%, DS-CNN 24% → 15% | **2 s window wins**; more training cuts mower alarms |
+| 16 | it9 CNN and CRNN retrained four ways: 600k training windows, 2 s window, wider networks, 128 mel bands | The it9 training settings had never been varied | 2 s window: the only change that passed for both networks †. 600k windows: mower false alarms CRNN 41% → 17%, DS-CNN 24% → 15% | **2 s window wins**. More training cuts mower alarms |
 | 17 | 2 s window and 600k windows together | The two levers of iteration 16 acted on different readouts | CRNN mower false alarms 41% → 28% with the gain of iteration 16 kept † | **Passes for the CRNN, not the DS-CNN** |
-| 18 | "It9B": the it9 CRNN with drone windows weighted ×2 in the loss | Mads wanted more confidence with a drone, accepting worse separation | Drone windows +0.05 (validation); mower alone 0.44 → 0.60; matched-FA recall unchanged (0.789 vs 0.790) | **Holds.** Scores shift up, separation unchanged |
+| 18 | "It9B": the it9 CRNN with drone windows weighted ×2 in the loss | Mads wanted more confidence with a drone, accepting worse separation | Drone windows +0.05 (validation). Mower alone 0.44 → 0.60. Matched-FA recall unchanged (0.789 vs 0.790) | **Holds.** Scores shift up, separation unchanged |
 | Test 1 | The first run of test 1 on ITU ARIS drones, seven models | The new requirements' main test | War: CRNNs 66-85% confident with a drone, 0.1-7% without. Cars alone: 59-81% with no drone | **War holds, cars fail.** it9 CRNN ranked first |
-| 19 | Pink and brown noise as 15% of no-drone training windows (`600k` arm) | Networks alarmed on pink/brown noise; iteration 11's broader noise had cost too much recall | Pink/brown alarms to 0%; mower CRNN 17% → 11%, DS-CNN 15% → 5%; validation unchanged | **Fails narrowly †**; `it19 CRNN colour s1` goes to the test GUIs |
-| 20 | Bandpass (80 Hz-6 kHz) and Wiener gain in the frontend, CPU gates first | Mads asked; the frontend has no noise suppression | Wiener keeps only 66% of drone line bins at 0 dB (80% required). Bandpass: mower false alarms more than double | **Both fail.** Frontend unchanged |
-| 21 (UAV16) | A fifth rig in the pool: UAV16 (DJI Flip, 16 channels, CC BY) with its 28 backgrounds | Same-array drone and no-drone audio is the known data gap | Recall on held UAV16 batches *falls*: DS-CNN 0.91 → 0.89, CRNN 0.86 → 0.83; unseen rig also falls † | **Rejected** |
-| 22 (UAV16) | UAV16 with only its 4 plain-environment recordings as negatives | Its other backgrounds are fans, exhausts and other places | Held UAV16: CRNN +0.04, DS-CNN -0.01; unseen rig falls further † | **Rejected.** The loss comes with UAV16 in the pool at all |
-| 21 (cars) | A development copy of test 1 (non-ARIS drones); then road vehicles from FSD50K as negatives and maskers | Test 1 fails on cars; ITU ARIS may not steer design | Cars alone (no drone): CRNN 64% → 36%, DS-CNN 62% → 42%, pinned. "With cars" only -6.9 / -6.6 points (10 required) | **Fails its box**, but the car gain is real |
-| 22 (frontend) | PCEN in place of the log; probe of whether 8-11 kHz adds drone information | PCEN was the named next frontend; the microphone samples at 42 kHz | PCEN: wind alone with no drone 37-50% (was 1-3%). 8-11 kHz: +0.015 AUC on near drones, no gain at range † | **Both rejected.** 16 kHz log-mel stays |
-| 23 | Ten Nightjar "no-drone" segments that Mads heard as drones relabelled | "No drone" in Nightjar means "no logged DJI flight" | Drone confidence up by less than the seed spread †; no-drone confidence equal or lower | **No effect, no harm.** Relabels kept |
-| 24 | | | | On another branch, not in this report |
-| 25 | Pink and brown noise under 30% of the drone windows as well as 15% of the no-drone windows | Noise that only ever means "no drone" may teach the network to suppress a drone in noise | Drone in war falls †; mower false alarms 7% → 15%; wind alone with no drone 4% → 13%; unseen-rig recall falls † | **Rejected, with harm.** Noise under drones is what cost recall in iteration 11 |
-| Live runs | Analysis of the live demo and virtual approach runs (entries 238-244); nothing trained | Mads asked why the live tests looked so weak | 3-7 s before impact the drone was at about -20 dB SNR; it9 CRNN 0.25 confidence there, 0.04 without a drone. Cars, not war or wind, set the false alarms | **Diagnosis.** The plans were near inaudible; the microphone runs did not hear the mix |
+| 19 | Pink and brown noise as 15% of no-drone training windows (`600k` arm) | Networks alarmed on pink/brown noise. Iteration 11's broader noise had cost too much recall | Pink/brown alarms to 0%. Mower CRNN 17% → 11%, DS-CNN 15% → 5%. Validation unchanged | **Fails narrowly †**. `it19 CRNN colour s1` goes to the test GUIs |
+| 20 | Bandpass (80 Hz-6 kHz) and Wiener gain in the frontend, CPU gates first | Mads asked. The frontend has no noise suppression | Wiener keeps only 66% of drone line bins at 0 dB (80% required). Bandpass: mower false alarms more than double | **Both fail.** Frontend unchanged |
+| 21 (UAV16) | A fifth rig in the pool: UAV16 (DJI Flip, 16 channels, CC BY) with its 28 backgrounds | Same-array drone and no-drone audio is the known data gap | Recall on held UAV16 batches *falls*: DS-CNN 0.91 → 0.89, CRNN 0.86 → 0.83. Unseen rig also falls † | **Rejected** |
+| 22 (UAV16) | UAV16 with only its 4 plain-environment recordings as negatives | Its other backgrounds are fans, exhausts and other places | Held UAV16: CRNN +0.04, DS-CNN -0.01. Unseen rig falls further † | **Rejected.** The loss comes with UAV16 in the pool at all |
+| 21 (cars) | A development copy of test 1 (non-ARIS drones). Then road vehicles from FSD50K as negatives and maskers | Test 1 fails on cars. ITU ARIS may not steer design | Cars alone (no drone): CRNN 64% → 36%, DS-CNN 62% → 42%, pinned. "With cars" only -6.9 / -6.6 points (10 required) | **Fails its box**, but the car gain is real |
+| 22 (frontend) | PCEN in place of the log. Probe of whether 8-11 kHz adds drone information | PCEN was the named next frontend. The microphone samples at 42 kHz | PCEN: wind alone with no drone 37-50% (was 1-3%). 8-11 kHz: +0.015 AUC on near drones, no gain at range † | **Both rejected.** 16 kHz log-mel stays |
+| 23 | Ten Nightjar "no-drone" segments that Mads heard as drones relabelled | "No drone" in Nightjar means "no logged DJI flight" | Drone confidence up by less than the seed spread †. No-drone confidence equal or lower | **No effect, no harm.** Relabels kept |
+| 24 | MAD war audio (military videos, no drone) as 25% of the negatives and under 30% of the drones, on the 2 s colour recipe | Marius asked to train on war sounds without a drone. War is the first-priority background and the pool had no war audio | Validation recall 0.791 (DS-CNN) and 0.803 (CRNN), against 0.782 and 0.795 for iteration 23 † | **No verdict.** The war and car readouts were never run, so the iteration was never judged (entries 230-232) |
+| 25 (colour) | Pink and brown noise under 30% of the drone windows as well as 15% of the no-drone windows | Noise that only ever means "no drone" may teach the network to suppress a drone in noise | Drone in war falls †. Mower false alarms 7% → 15%. Wind alone with no drone 4% → 13%. Unseen-rig recall falls † | **Rejected, with harm.** Noise under drones is what cost recall in iteration 11 |
+| Live runs | Analysis of the live demo and virtual approach runs (entries 238-244). Nothing trained | Mads asked why the live tests looked so weak | 3-7 s before impact the drone was at about -20 dB SNR. it9 CRNN 0.25 confidence there, 0.04 without a drone. Cars, not war or wind, set the false alarms | **Diagnosis.** The plans were near inaudible. The microphone runs did not hear the mix |
+| 25 (simulator) | A simulated outdoor world: Glasgow hover drones sent along a simulated flight path (Doppler, spreading, air absorption, ground reflection) over FSD50K beds of war, wind and background, with Glasgow's own noise sent along the same path as "chain twin" negatives | Since entry 127 every recipe on the real pool separated equally, and UAV16 cost recall, a sign that the models learned the recording chain. Council entry 239 | On simulated validation with held-out drones and sounds: CRNN AUC 0.976, no-drone confidence on war beds 0.08-0.12, chain twins not taken for drones. The real-pool model `it19_colour` scores AUC 0.77-0.80 on the same windows | **Stage 1 passed.** The line the final models come from |
+| 26 | UAV16's closest hovers (7-14 m) as a second drone rig in the simulator | Glasgow is one indoor microphone, and UAV16 had cost recall in the real pool | Real held-out UAV16 recall 0.711 (it25: 0.613), but false alarms on UAV16's unseen backgrounds 0.135 (it25: 0.073) and war-bed no-drone confidence 0.153 (0.085) | **Failed.** it25 stays |
+| 27 | Quiet scenes: 20% of scenes are digital silence or a faint noise floor, often with one distractor alone | In the test GUI, it25's false alarms came from near-empty scenes (0.532 on silence) | Silence 0.002 (it25: 0.532), quiet-bed false alarms 0.039, war no-drone 0.085, AUC 0.984, UAV16 unchanged | **Passes.** A lone car passing close still gave 8-24 false alarms in 153 windows in the GUI |
+| 28 | Real road vehicles driven past the microphone along the drone's path, as 30% of distractors | it27 still alarmed on a lone car passing close | Vehicle false alarms 0.053 against it27's 0.056, quiet and silence false alarms 0.064 and 0.058 (limit 0.05) | **Failed.** A moving real vehicle was never the problem in simulation |
+| 29 | Steady noises (coloured noise, synthetic wind) as no-drone scenes | it27 and it28 gave steady sounds 0.15-0.55 in the live demo | Before training: it27 and it28 already gave 0.31-0.34 on the background and wind beds they trained on (war 0.08-0.10) | **Stopped before training.** The no-drone level was high on almost every non-war scene, not only on steady noise |
+| 30 | Half the training windows without a drone (50% instead of 75% drone windows) | Iteration 29's finding: about 0.3 on almost every non-war no-drone scene | No-drone confidence halved (0.193 to 0.102, war 0.085 to 0.039) at unchanged AUC 0.984 and recall 0.915. Faint drones (-20 to -10 dB) 0.848 to 0.755 | **Failed narrowly** (background bed 0.161 against 0.15, UAV16 recall 0.591 against 0.598), **carried forward**. Final model |
+| 30.5 | it30 with half the training windows passed through the measured impulse response of the Test 3 room | The room cuts below 80 Hz and lifts 5-10 kHz, which no training window had | Through the room, it30's no-drone confidence rose from 0.102 to 0.163 (AUC 0.975), it30.5 gave 0.111 (AUC 0.983). Plain validation unchanged | **Failed narrowly** (faint-drone confidence 0.749 against 0.750, UAV16 false alarms 0.083 against 0.078), **carried forward**. Final model |
+| 32 | Random acoustic paths (echo) and a real recorded noise floor in half the training scenes | Echo with a real floor cut false alarms about four times on the speaker array. Council entry 313 | UAV16 AUC 0.859 against it30's 0.857, Nightjar 0.731 against 0.735 | **Failed.** No gain on real recordings. it30 and it30.5 stay. There is no iteration 31 |
+| Final test | The three tests of the paper, with it30 and it30.5 | One test per research question | See [Results](results.html) | Scored once, after the models were chosen |
 
-The default model is still the **it9 CRNN** (entry 096): log-mel frontend,
-iteration 5's pooled recipe with speed perturbation, trained on every rig.
-It ranked first on test 1 (entry 182), although several later models are
-less confident without a drone.
+The final models are the **it30 and it30.5 CRNNs**, trained in the
+simulated world of iterations 25-30.5 on Glasgow drones and FSD50K sounds
+only. Before them, the default was the **it9 CRNN** (entry 096): log-mel
+frontend, iteration 5's pooled recipe with speed perturbation, trained on every
+rig. It ranked first on the first run of test 1 (entry 182).
 
 ---
 
@@ -117,7 +129,7 @@ What stayed fixed through most of the work, so that iterations could be
 compared:
 
 - **Signal.** 16 kHz mono, 1 s windows. During training windows are drawn at
-  random; at test time the hop is 0.5 s (iterations 3-5, 9) or 0.125 s
+  random. At test time the hop is 0.5 s (iterations 3-5, 9) or 0.125 s
   (deployment and the GUIs).
 - **Frontend (MFE).** 64 log-mel bands from 50 Hz to 8 kHz, 25 ms frames,
   10 ms stride. Each window is **level-normalised**: the log of its own mean
@@ -134,7 +146,7 @@ compared:
   half drone and half not, final weights kept (no best-epoch selection).
 - **Baselines**, reported next to every model:
   - `comb`, a harmonic comb detector with no training, which looks for a
-    stack of harmonics with a fundamental between 35 and 330 Hz;
+    stack of harmonics with a fundamental between 35 and 330 Hz.
   - `lgbm`, LightGBM on log-mel features.
 
 ---
@@ -144,7 +156,7 @@ compared:
 The first decision was to read every archive before touching it, instead of
 trusting the hosts' descriptions. That paid off immediately. The DDL
 dataset, the main source of drone audio, was described as having a no-drone
-class, but **no no-drone file exists**; it also held 2,629 byte-identical
+class, but **no no-drone file exists**. It also held 2,629 byte-identical
 files with different labels, and timestamps a year off from its name.
 
 The consequence shaped everything that followed: every training drone came
@@ -197,7 +209,7 @@ On Nightjar at 100-200 m, recall at 10% false alarms was 0.04 for the DJI
 Mini 2: an alarm followed a moment with the drone at that range less often
 than it followed a moment of background. A level check found the Mini 2
 only about 1 dB above background at 50-100 m and below it further out. Real
-far drones did not help; simulated distance helped slightly and never hurt
+far drones did not help. Simulated distance helped slightly and never hurt
 (on Nightjar it raised recall within 50 m by 8 points), so it became the
 standard recipe.
 
@@ -273,7 +285,7 @@ The linear spectrogram gained a lot close to the rig (+26 points within
 for), and it alarmed 12 points more on the mower. Finer frequency
 resolution helps where the drone is loud and **does not** help tell a drone
 from another motor. **MFE stayed.** Afterwards a DS-CNN and the CRNN were
-trained on every rig with this recipe (the "it9" models); the CRNN became
+trained on every rig with this recipe (the "it9" models). The CRNN became
 the reference for the rest of the work.
 
 ## Iterations 11-12: false alarms on steady noise
@@ -298,7 +310,7 @@ emphasis**, not war, and rejected training on war-shaped noise.
 The key result came from a threshold-free comparison (entry 127): **at
 matched false alarms, the recipes separate drones from noise equally well**
 (AUC 0.930-0.932, none better than the it9 CRNN's 0.937). Harder negatives
-only move where the validation threshold lands; they buy fewer false alarms
+only move where the validation threshold lands. They buy fewer false alarms
 with recall in a fixed ratio, which a higher threshold would buy just as
 well. The training-data levers had run out.
 
@@ -328,7 +340,7 @@ score of drone alone, hop by hop), measured the effect directly.
 
 The war mostly **lowers** the drone's score instead: by more than 0.1 on
 37-51% of drone hops, while it raises it on only 5-6%. A median leaves this
-unchanged; averaging networks cuts it by 17-21%, short of the 30% asked. The
+unchanged. Averaging networks cuts it by 17-21%, short of the 30% asked. The
 two levers left for masking are war-like impulsive sounds under the positives
 in training, and a level normalisation that a single loud event cannot
 dominate. The second is a frontend change and needs a council first.
@@ -371,12 +383,12 @@ CRNN. **Iteration 16** retrained both networks four ways, one change each,
 three seeds, against a re-run reference:
 
 - a **2 s window** was the only change that passed the rule for both
-  networks †, at the cost of 1 s more audio before the first possible alarm;
+  networks †, at the cost of 1 s more audio before the first possible alarm.
 - **600,000 training windows** did not pass the rule but cut mower false
   alarms clearly (CRNN 41% → 17%, DS-CNN 24% → 15%) at unchanged validation
-  recall;
+  recall.
 - **wider networks** (up to 2.95 M parameters) changed nothing beyond seed
-  noise;
+  noise.
 - **128 mel bands** on a 50 ms frame were worse, much worse on the mower for
   the CRNN.
 
@@ -472,7 +484,7 @@ trained on, on every seed. But the box's deciding figure, no-drone
 confidence *with* cars, fell only 6.9 and 6.6 points pinned (10 required),
 because two of its three backgrounds are a loud war that already hides the
 cars. For the CRNN it also cost separation in war † and raised the war-alone
-and helicopter confidence. **The box fails**; the car gain is real but not
+and helicopter confidence. **The box fails**. The car gain is real but not
 free.
 
 ## Iteration 22, frontend line: PCEN and the band above 8 kHz
@@ -509,7 +521,7 @@ without a drone stayed equal or fell. **No measurable effect, no harm**: the
 corrected labels are kept because they are more correct. 100 s is small
 against about 75 minutes of Nightjar no-drone audio.
 
-## Iteration 25: noise under the drones too
+## Iteration 25 (colour): noise under the drones too
 
 Iteration 19's `colour` recipe adds pink and brown noise only as *no-drone*
 windows. Mads suspected this teaches the network that "coloured broadband
@@ -539,7 +551,7 @@ The test GUI gained a **Live demo test** page that plays a drone approaching
 the microphone, either virtually or through a speaker and a real microphone.
 Its first runs looked poor: recall of 0.2-0.4 for the CRNNs, many runs at
 zero, and microphone runs with the CRNN near 0.01 confidence. Nothing was
-trained or retrained; entries 238-244 rescored the files the runs had
+trained or retrained. Entries 238-244 rescored the files the runs had
 already written. The drones in these runs are simulated approaches made from
 recordings the models trained on, so the figures below are **diagnostics,
 not detection performance**.
@@ -587,12 +599,55 @@ confidence stayed above that value from 4.7 s before impact in all 13 rounds.
 The mean confidence 3-7 s before impact fell slightly (0.25 → 0.21), because
 an average cannot raise a mean. Cars, which hold the score high for seconds,
 are not removed by it. Adopting it would change the detection algorithm, so
-it needs a council first; it has not been adopted.
+it needs a council first. It has not been adopted.
 
 **A likely training cause.** The `simdist` recipe draws drones from 0-50 m
 and simulated-distance drones at -10 to +5 dB SNR, so no training window has
 a drone below -10 dB. The approaches above put the drone at about -20 dB
 3-7 s before impact, outside anything the models were taught.
+
+## Iterations 25-32: a simulated world
+
+By iteration 12, three different training-data recipes on the real recordings
+reached the same separation and only moved the operating point (entry 127).
+Adding a new rig, UAV16, lowered recall on the unseen rig (iterations 21-22),
+a sign that the networks were learning the recording chain as much as the
+drone. After a council (entry 239), iteration 25 changed the source of the
+training data instead.
+
+**The simulator.** Clean hover recordings of the Glasgow drones, recorded at
+1 m and 5 m, are sent along a simulated outdoor flight path with spherical
+spreading, Doppler shift, air absorption and ground reflection, and mixed into
+FSD50K recordings of war, wind and other background. Every scene appears with
+and without a drone. Glasgow's own noise, sent along the same path, is used as
+a "chain twin" negative, so the sound of the recording chain alone never means
+a drone. On simulated validation with held-out drones, the CRNN separated
+drone from no drone with AUC 0.976, and kept its no-drone confidence on war at
+0.08-0.12.
+
+**Tuning the simulator.** Iterations 26 to 30 each changed one thing in the
+simulated world:
+
+- A second drone rig (UAV16, iteration 26) raised real recall but also false
+  alarms on unseen backgrounds, so it was not kept.
+- Quiet scenes (iteration 27) fixed false alarms on silence and near-empty
+  scenes, which the GUI tests had exposed.
+- Real vehicles driving past (iteration 28) did not lower vehicle false alarms.
+- Before training on steady noises (iteration 29), a check showed that the
+  no-drone confidence was raised on almost every non-war scene, not only steady
+  noise. The iteration was stopped before training.
+- Halving the share of drone windows (iteration 30) halved the no-drone
+  confidence at unchanged separation.
+
+**The room.** For the Physical Test, iteration 30.5 passed half the training
+windows through the impulse response measured in the test room. Through the
+room, it removed most of the rise in no-drone confidence that it30 showed.
+
+**The final models.** Iterations 30 and 30.5 each failed their own rule by a
+narrow margin, and both were carried forward on judgement, as the paper's
+limitations state. Iteration 32 then added random echo and a real noise floor
+to the training, with no gain on real recordings, so it30 and it30.5 stayed
+the final models.
 
 ---
 
@@ -609,10 +664,10 @@ a drone below -10 dB. The approaches above put the drone at about -20 dB
 - **Faint positives are label noise.** A drone label on audio without an
   audible drone teaches the background (iterations 1 and 3).
 - **Separate the operating point from the separation.** Read at one frozen
-  threshold, hard-negative recipes look like a trade-off; at matched false
+  threshold, hard-negative recipes look like a trade-off. At matched false
   alarms they are the same model (entry 127).
 - **Thresholds do not transfer between rigs.** A threshold frozen on
-  validation lets through 5% there and far more elsewhere; on Nightjar's
+  validation lets through 5% there and far more elsewhere. On Nightjar's
   no-drone audio every learned model alarmed on 76-86% of windows at the
   deployment threshold (iteration 9). This is the largest gap between
   development figures and deployment.
@@ -627,11 +682,11 @@ a drone below -10 dB. The approaches above put the drone at about -20 dB
   than on the drone.
 - **Cars and other engines are the main open failure.** The networks hear an
   engine's harmonic comb as a drone. Real vehicle negatives help on cars
-  alone; no change yet fixes them under every background. On war and wind
-  alone the default model gives no false alarms above 0.43; cars give
+  alone. No change yet fixes them under every background. On war and wind
+  alone the default model gives no false alarms above 0.43. Cars give
   hundreds an hour.
 - **Noise under drones costs recall.** Steady noise as a no-drone example is
-  cheap; the same noise mixed under drone windows teaches the network that
+  cheap. The same noise mixed under drone windows teaches the network that
   noise is a drone (iterations 11 and 25).
 - **Check that the test can be passed before reading its result.** The first
   live runs judged the drone where it was about 20 dB below the background,
@@ -645,10 +700,10 @@ a drone below -10 dB. The approaches above put the drone at about -20 dB
 - Big decisions (a new model family, frontend, evaluation protocol or
   abandoning a line of work) go to a three-member **council**: a Devil's
   Advocate, a Scholar who sees no project context and states best practice,
-  and a Problem Solver. The council advises; the decision and any dissent are
+  and a Problem Solver. The council advises. The decision and any dissent are
   logged.
 - Thresholds, model selection and early decisions use validation carved from
-  the training rigs; held-out test sources are scored only to close an
+  the training rigs. Held-out test sources are scored only to close an
   iteration, and every such scoring is logged. Where a test result did steer
   a choice (ITU ARIS in entry 180), the report says so.
 - From iteration 21, candidates are judged on a development copy of test 1
@@ -657,36 +712,23 @@ a drone below -10 dB. The approaches above put the drone at about -20 dB
 
 ## Where it stands
 
-Under the old requirements, no model met R2 (95% recall) and R3 (5% false
-alarms) at one threshold on unseen data. In the last leave-one-out
-comparison (iteration 9) the DS-CNN with the MFE frontend found 0.67 of the
-drone windows on an unseen FPV campaign at 10% of that campaign's own false
-alarms.
+The final models are the it30 and it30.5 CRNNs (739,747 parameters), trained
+only on simulated scenes built from Glasgow drones and FSD50K sounds. Their
+thresholds were fixed before testing at 5 % false-positive windows on simulated
+validation data: 0.4646 for it30 and 0.4539 for it30.5. They were scored once
+in the three tests of the paper. The results are on the [Results](results.html)
+page when they are final in the paper.
 
-Under the current requirements, judged in confidence:
+The next steps named in the paper are:
 
-- **Drone against the war soundscape (first priority): holds.** On test 1
-  the CRNNs stay at 66-85% confidence with a drone and 0.1-7% without, down
-  to about -14 dB measured SNR.
-- **Distractors (second priority): wind holds, cars fail.** A car alone,
-  with no drone, still gives 59-81% confidence on the default model.
-  Vehicle negatives (iteration 21) and PCEN (iteration 22) lowered the
-  CRNN's confidence on cars alone from 64% to 36% and to 47%, but each cost
-  something elsewhere.
-- **The default model** is the it9 CRNN, ranked first on test 1 by its
-  confidence with a drone in war (81.4%). The best `600k` CRNN is almost as
-  confident with a drone (80.7%) and clearly less confident without one with
-  distractors (22.2% against 33.9%). It and the later `colour` CRNNs are
-  available in the test GUIs.
-- **Time before impact (test 2): not yet measured fairly.** In the first
-  live runs the drone was about 20 dB below the background 3-7 s before
-  impact, below anything the models were trained on. There the it9 CRNN's
-  confidence was 0.25 with a drone against 0.04 without, and it rose clearly
-  in the last 2-4 s. The microphone runs must be redone with equipment that
-  actually plays and hears the drone.
-- **Open levers named in the report:** training drones down to -20 dB SNR;
-  averaging the confidence over several seconds (needs a council); training
-  on Mads's own drone recordings; vehicle negatives without the masker
-  under drones; war-like impulsive sounds under the positives; PCEN with a
-  longer context or alongside log-mel; and more listening to clean up
-  Nightjar's labels.
+- more and more varied drone recordings, including real FPV approaches with
+  their throttle changes,
+- a threshold calibrated to the environment of use,
+- enough independent no-drone audio to establish a false-alarm rate,
+- holding whole classes of distractor sounds out of training, to test
+  robustness to sounds the network has never heard,
+- a higher sample rate, if the headset microphones allow it,
+- turning window scores into an alarm, for example by requiring several
+  consecutive windows above the threshold, tuned on validation data,
+- reducing the model to run on the headset itself,
+- tests with real drones in the field.

@@ -1,10 +1,10 @@
 ---
 title: Processing Pipeline
 layout: home
-nav_order: 3
+nav_order: 4
 ---
 
-# Processing pipeline
+# Processing Pipeline
 {: .no_toc }
 
 <details open markdown="block">
@@ -131,13 +131,18 @@ The detector works on mono audio at **16 kHz**.
   filter.
 - On a live microphone the same is done block by block as the audio arrives.
 
-**Why 16 kHz.** The sound of a drone's propellers lies mainly below 8 kHz: the
-blade-pass tone (typically 100 to 300 Hz) and its stack of harmonics, plus the
-whine of the motor electronics at a few kHz. A 16 kHz rate keeps everything up
-to 8 kHz. A higher rate costs about three times the computation for little
-gain; iteration 22 tested whether the band from 8 to 11 kHz adds information
-and did not adopt it. A lower rate (8 kHz) would throw away the upper
-harmonics and the motor whine.
+**Why 16 kHz.** Much of the sound of a drone's propellers lies below 8 kHz:
+the blade-pass tone (typically 100 to 300 Hz) and its stack of harmonics, plus
+the whine of the motor electronics at a few kHz. A 16 kHz rate keeps everything
+up to 8 kHz. A lower rate (8 kHz) would throw away the upper harmonics and the
+motor whine.
+
+The detector therefore hears nothing above 8 kHz. The paper notes that outdoor
+flyover measurements of quadcopters show significant noise up to 12 kHz
+(Yupa-Villanueva et al., 2024). Iteration 22 tested whether the band from 8 to
+11 kHz adds information, but the result was inconclusive and the higher rate
+was not adopted. Testing a higher sample rate, if the headset microphones allow
+it, is named as future work in the paper.
 
 **Levels.** All audio in the project uses the same convention: digital full
 scale corresponds to 110 dB SPL. The networks were trained on audio at that
@@ -151,8 +156,8 @@ audio. A new window starts every **125 ms** (the *hop*), so windows overlap by
 seven eighths, and a new confidence is produced eight times per second.
 
 - The window length decides how much evidence the detector has. Longer windows
-  hear fainter drones, but take longer to fill. Some later models use a 2 s
-  window, and their results say so.
+  hear fainter drones, but take longer to fill. Some development models used a
+  2 s window, and the final models use 1 s.
 - The hop decides how quickly the detector reacts. It is independent of the
   window length.
 - Each confidence is stamped with the time its window *ends*: the earliest
@@ -204,9 +209,14 @@ the model. This puts all bands on a similar scale for the network.
 
 ## 5. Neural network
 
-The default model is the **it9 CRNN** (convolutional recurrent neural network,
-about 740,000 parameters), defined in `src/dad/models/zoo.py`. It takes the
-64 × 100 spectrogram and works in three stages:
+The final detector is a **CRNN** (convolutional recurrent neural network,
+about 740,000 parameters), defined in `src/dad/models/zoo.py`. Two versions
+were tested: **it30**, trained as described under
+[Training-only steps](#training-only-steps), and **it30.5**, with half its
+training windows passed through the impulse response of the room used in
+test 3. Both have the same architecture. The earlier default, the it9 CRNN,
+also has it. The network takes the 64 × 100 spectrogram and works in three
+stages:
 
 1. **Convolutions: local texture.** Three blocks of 3 × 3 convolutions (32, 64
    and 128 channels), each with batch normalisation and ReLU. After each block
@@ -233,15 +243,16 @@ parameters, `src/dad/models/dscnn.py`), which has no recurrent stage.
 The two outputs are turned into probabilities with a softmax, and the
 probability of *drone* is the **confidence**: a number between 0 and 1 for
 each window. This is the number the tests are judged on (see
-[Evaluation](evaluation.html)).
+[Evaluation Methods](evaluation-methods.html)).
 
 ## 7. Decision
 
-Where a yes or no answer is needed, as in the live demo, the confidence is
+Where a yes or no answer is needed, as in the tests, the confidence is
 compared with a **threshold**: at or above it, the answer is *drone*. Each
-model's threshold was fixed once, on validation data from its training
-sources, never on the test data. For the it9 CRNN it is 0.483, the level that
-gave 5 % false alarms on validation.
+model's threshold was fixed once, at 5 % false-positive windows on simulated
+validation
+data, before testing and never on the test data. For the two final CRNNs it
+is 0.4646 (it30) and 0.4539 (it30.5).
 
 No smoothing over time is applied by default: each decision rests on its own
 window. Iteration 15 tested a running median and averaging several networks,
@@ -249,22 +260,34 @@ and neither was adopted.
 
 ## Training-only steps
 
-Some steps happen only while a model is trained, never at inference. They make
-the training data more varied, so the model generalises to recordings it has
-not heard:
+Some steps happen only while a model is trained, never at inference.
 
-- mixing drone recordings with real background sounds at random levels,
-  including "simulated distance", where a near drone is mixed in at a lower
-  level,
-- small random changes of playback speed (0.8 to 1.25 times),
-- random spectral tilt and shape (equalisation),
-- masking random bands and frames of the spectrogram (SpecAugment).
+The final detector was trained in a **simulated outdoor environment**:
+
+- Hover recordings of 24 drones (the Glasgow dataset of Diao et al., 2022),
+  20 for training and 4 for validation, were sent through a simulated flight path
+  at 10-400 m distance and 5-120 m height, with spherical spreading, Doppler
+  shift, atmospheric absorption (ISO 9613-1) and ground reflection.
+- They were mixed at -20 dB to +10 dB signal-to-noise ratio (SNR) into
+  background, wind and war recordings from FSD50K.
+- Every scene appears both with and without a drone, so the background carries
+  no information about the label.
+
+Speed changes (0.8 to 1.25 times), random equalisation, level normalisation
+(step 4) and SpecAugment (masking random bands and frames of the spectrogram)
+are intended to keep the network from relying on drone size, microphone or
+loudness.
+
+The network was trained with AdamW and a one-cycle learning-rate schedule on
+600,000 windows. For it30.5, half the training windows were also passed through
+the impulse response of the room used in test 3.
 
 The training procedure is described under [Model Training](model-training.html).
 
 ## Baselines
 
-Every result is reported next to two simple detectors. They share steps 1 and
+During development, results were reported next to two simple detectors (not
+included in the final test runs). They share steps 1 and
 2, and give a score per window in the same way:
 
 - **comb** needs no training. It runs its own, longer FFT (2048 points) to
@@ -285,11 +308,11 @@ against it and none was kept:
 | Iteration | Change | Outcome |
 |---|---|---|
 | 9 | MFCC or a linear spectrogram in place of log-mel | Log-mel was as good or better overall |
-| 20 | Bandpass filter (80 Hz to 6 kHz) and Wiener noise suppression | Wiener removed too much of the drone; the bandpass raised false alarms on a mower |
+| 20 | Bandpass filter (80 Hz to 6 kHz) and Wiener noise suppression | Wiener removed too much of the drone, and the bandpass raised false alarms on a mower |
 | 22 | PCEN (per-channel energy normalisation) in place of the logarithm | Lower separation in war, and wind alone gave high confidence |
 | 22 | 22.05 kHz sample rate, bands up to 11 kHz | No consistent gain on distant drones |
 
-The details are in [Model iterations](model-iterations.html).
+The details are in [Model Iterations](model-iterations.html).
 
 ## Where it lives in the code
 
@@ -303,8 +326,10 @@ The details are in [Model iterations](model-iterations.html).
 | Networks | `src/dad/models/zoo.py`, `src/dad/models/dscnn.py` |
 | Comb baseline | `src/dad/gate.py` |
 
-To run the it9 CRNN over WAV files, with its frozen threshold:
+To run the final it30.5 CRNN over WAV files, with its frozen threshold:
 
 ```powershell
-uv run dad wav FILES --detector artifacts/models/final_crnn_none_simdist_crnn.pt --threshold-from artifacts/runs/final_crnn.json
+uv run dad wav FILES --detector artifacts/models/it30_5_ir_s0_crnn.pt --threshold-from artifacts/runs/it30_5_ir_s0.json
 ```
+
+For it30, use `it30_half_s1_crnn.pt` and `it30_half_s1.json`.

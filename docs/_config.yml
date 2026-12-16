@@ -21,3 +21,5 @@ exclude:
   - Gemfile.lock
   - vendor
   - serve-site.bat
+  - method-section.md
+  - findings-live-demo-test.md

@@ -33,3 +33,4 @@ order,iteration,first_entry,lever,initiated_by,outcome,council,note
 32,29,256,training data,evidence,failed,yes,steady noises as no-drone; stopped at its pre-training gate
 33,30,258,training data,request,failed narrowly; carried forward,no,half the training windows without a drone; no-drone confidence halved
 34,30.5,277,training data,request,failed narrowly; carried forward,no,half the windows through the measured array-room impulse response; used in test 3
+35,32,313,training data,request,failed,yes,random acoustic paths and a real noise floor in half the training families; no gain on real recordings

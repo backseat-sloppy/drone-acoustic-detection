@@ -1,11 +1,10 @@
 ---
-title: Evaluation methods
-parent: Evaluation
+title: Evaluation Methods
 layout: home
-nav_order: 1
+nav_order: 6
 ---
 
-# Evaluation methods
+# Evaluation Methods
 {: .no_toc }
 
 <details open markdown="block">
@@ -18,22 +17,31 @@ nav_order: 1
 ## What is measured
 
 The detector reads the audio in short windows that overlap. For every window it
-outputs a **confidence** between 0 and 1 that a drone is present. With the
-standard settings, a window is 1 second of audio, and a new window starts every
-125 ms (the *hop*). Some later models use a 2 second window, and their results
-say so.
+outputs a **confidence** between 0 and 1 that a drone is present. A window is
+1 second of audio, and a new window starts every 125 ms (the *hop*).
+
+A **threshold** turns the confidence into a yes or no. It was fixed at a 5 %
+false-positive window rate on simulated validation data before testing, and
+never on test data.
+Two versions of the final detector were tested: one trained as described under
+[Processing Pipeline](pipeline.html), and one with half its training windows
+passed through the impulse response of the room used in test 3.
 
 A test round is a stretch of audio where it is known exactly when a drone is
-present. From the confidence in each window, two numbers are read:
+present, so the windows with and without a drone can be told apart afterwards.
 
-- **Confidence with a drone**: the mean confidence over the windows where a
-  drone is present. This should be as high as possible.
-- **Confidence without a drone**: the mean confidence over rounds where no
-  drone is present. This should be as low as possible.
+The final test was split into three parts, each designed to answer one of the
+[research questions](purpose-of-project.html#aim-and-research-questions):
 
-There are no fixed pass marks. Models are ranked against each other: first on
-confidence with a drone, then on confidence without a drone when distractors are
-present.
+| Test | Research question |
+|---|---|
+| [Test 1: Real Drone Test](#test-1-real-drone-test) | RQ1: How do battlefield distractors affect the model's ability to separate drone from no drone? |
+| [Test 2: Modified Drone Test](#test-2-modified-drone-test) | RQ2: How early before impact can the model detect an approaching drone, and how does earlier detection affect the number of false alarms? |
+| [Test 3: Physical Test](#test-3-physical-test) | RQ3: How much of the virtual performance carries over to loudspeakers, a room and real microphones? |
+
+The time from the first alarm to impact is the **time before impact** (TBI).
+A **false alarm** is a run of consecutive false-positive windows, counted once
+however long it lasts.
 
 ## Sound levels
 
@@ -45,93 +53,90 @@ Each sound is mixed in at its own level. This lets the tests control how loud
 the drone is compared with its background, which decides whether it can be
 heard at all.
 
-## Test 1: Real drone test
+## Distractors
 
-**The most important test of the project.**
+Every part of the test included **distractors**: sounds that share frequencies
+with drones, are relevant at the frontline and could disrupt detection. Based
+on iterative testing and expert interviews, four were chosen: cars, wind,
+helicopters and insects.
 
-*Question:* with real drone recordings in a war soundscape, is the confidence
-high with a drone and low without one, and does it stay low when distractors
-are added?
+All four were tuned in PureData to give several parameter settings. Cars,
+helicopters and insects start from a recorded sound, while wind is generated
+entirely in PureData. A war soundscape played in every test round.
 
-- **Drones:** the 35 real drone recordings of the ITU ARIS dataset. Each
-  recording is cut to its first 10 seconds.
-- **Background:** a war soundscape at a fixed **90 dB SPL**.
-- **Drone levels:** 100, 90, 80, 70 and 60 dB SPL. Against the war soundscape,
-  this is a range from 10 dB louder to 30 dB quieter than the background.
-- **Distractors**, in order of priority: wind, then cars, helicopters and
-  insects. They are added on top of the war soundscape, and they are also
-  played without any drone to check that they do not raise the confidence.
-- **No-drone rounds:** the same backgrounds without a drone, so each drone round
-  has a matching round to compare against.
+## Test 1: Real Drone Test
 
-## Test 2: Time before impact
+*Question:* how do distractors affect the system's confidence, comparing
+drone and no-drone windows? (RQ1)
 
-*Question:* when a drone flies straight at the microphone, how high is the
-confidence in the last seconds before it arrives?
+The goal was to measure how much the distractors matter, using real drone
+recordings with no modification.
 
-A real drone recording is treated as a steady drone heard at 1 metre and is
-"flown" in a straight line at the microphone. The last sample of the file is
-the moment of impact. At each moment, the drone's distance follows from its
-speed and the time left before impact. The level is lowered for that distance,
-by spherical spreading and air absorption (ISO 9613-1). Doppler shift can be
-turned on, but it is off by default.
+- **Drones:** the 35 drone recordings of the ITU ARIS dataset, never used in
+  training, played at 60 dB.
+- **Distractors:** each either off or at one of ten levels from 5 to 50 dB
+  (3 to 30 dB for insects).
+- **Run:** virtually, in 5,651,426 rounds.
 
-- **Speeds:** chosen by the tester, between 50 and 200 km/h.
-- **Result:** the mean confidence over the window **3 to 7 seconds before
-  impact**, with every second counted equally. The curve of confidence over
-  time is shown next to it.
+## Test 2: Modified Drone Test
 
-For example, at 150 km/h a drone 7 seconds from impact is about 290 metres away.
+*Question:* how can the classification threshold be tuned to maximise TBI
+while allowing a minimal false alarm rate? (RQ2)
 
-## Test 3: Natural environment simulation
+The test simulated the AAU drones flying straight at the listener and measured
+the time before impact (TBI).
 
-*Question:* how does the detector behave outside a virtual test?
+- **Drones:** two drones recorded in an anechoic chamber, acquired from a
+  professor at Aalborg University (the *AAU drones*). In each round they were
+  modified to match the direction and speed of the approach.
+- **Drone levels:** 70, 75 and 80 dB at 1 m.
+- **Speeds:** 21 speeds from 80 to 180 km/h.
+- **Pitch:** ten pitch factors from 0.8 to 1.25.
+- **Distractors:** each either off or at one of two levels.
+- **Run:** virtually, in 1,122,741 rounds.
 
-The detector runs live, listening through a real headset microphone while
-drone and background sounds are played around it from a surround-sound
-speaker array. It is the only test in which the sound passes through a real
-room, real loudspeakers and a real microphone before it reaches the models.
+## Test 3: Physical Test
 
-### Setup
+*Question:* how much of the system's performance in the virtual tests carries
+over to a physical setup with loudspeakers, a room and FalCom microphones?
+(RQ3)
+
+The test moved the setup into a real acoustic chain. It is the only test in
+which the sound passes through real loudspeakers, a room and microphones
+before it reaches the detector.
 
 | Part | What is used |
 |---|---|
-| **Room** | A semi-anechoic room at the GN headquarters |
-| **Playback** | A surround-sound speaker array, driven from Reaper with a setup made for this array |
-| **Microphone** | A FalCom headset placed in the room, among the speakers |
-| **Detector** | A laptop that receives the headset's microphone signal and runs the models live |
+| **Room** | A sound-padded room at GN |
+| **Playback** | A 39-speaker array, playing drones, distractors and the war soundscape |
+| **Microphones** | FalCom microphones |
+| **Drones** | The AAU drones at 80 dB at 1 m, at five speeds from 80 to 180 km/h |
+| **Distractors** | Wind at 25 dB in every round. Cars (10 dB), the helicopter (50 dB) and insects (30 dB) each either on or off, giving 8 backgrounds |
+| **Size** | 248 rounds |
 
-### Procedure
+The same rounds were also mixed digitally, so the physical and virtual results
+can be compared round for round.
 
-1. **Choose the test drones.** A small set of drone recordings, likely 3 to 5
-   drones, is selected for the demo. To keep the result meaningful, they
-   should come from recordings the models were not trained on (see
-   [Keeping test data apart](#keeping-test-data-apart)).
-2. **Make the test clips.** In Reaper, a number of clips are built from these
-   drones for the speaker array. The clips vary in whether a drone is present,
-   the drone's speed and the distractors that are played with it.
-3. **Play the clips.** All clips are played through the speaker array, one
-   after the other, with the FalCom headset in the room.
-4. **Detect live.** The headset's microphone signal is relayed to the laptop,
-   where the models score it window by window, as they would in use.
-5. **Log the results.** For every clip, the detection software logs each
-   model's confidence over time and stores it together with the clip's
-   metadata.
+Only results at the threshold fixed on validation data are unbiased, since
+thresholds chosen afterwards are fitted to the test data. The test's
+35.6 minutes of audio without a drone cannot demonstrate a rate as low as one
+false alarm per hour.
 
-### What is logged per clip
+## Comparing the tests
 
-- **Confidence** of each model, for every window, with its time.
-- **Clip metadata:** whether a drone is present (and when), which drone, its
-  speed, and which distractors are played.
+Tests 1 and 2 are fully virtual. Test 3, although played through real
+loudspeakers, a room and microphones, still simulates the approach from
+stationary recordings in one room on one day.
 
-With the metadata stored next to the confidence, the windows with and without
-a drone can be told apart afterwards, and the results can be grouped by drone,
-speed and distractor in the same way as in tests 1 and 2.
-
-> **Still to be decided:** which drones are used, how many clips are made and
-> what each contains, the playback levels, and which figures the test is
-> reported with.
-{: .text-grey-dk-000 }
+- Because the ITU ARIS recordings carry their own background noise and the AAU
+  recordings do not, Test 1 and Tests 2-3 should not be compared directly.
+- Test 3 used other drone and distractor levels than Test 2, so its numbers
+  should be compared between its physical and virtual versions, not with
+  Test 2.
+- One short war recording was repeated throughout, and training and test
+  backgrounds were of the same kinds, so robustness to unseen sounds is not
+  tested.
+- The test speeds lie below the 200 to 300 km/h reported for FPV drones.
 
 ## Keeping test data apart
 
@@ -155,9 +160,9 @@ ITU ARIS is for testing only
   them state that.
 
 A development copy of test 1
-: To tune without touching ITU ARIS, a copy of test 1 is built from other
-  drone recordings (the Lund and Halmstad datasets), with the same war
-  soundscape, levels and distractors. None of the models are trained on these
+: To tune without touching ITU ARIS during development, a copy of an earlier
+  version of test 1 was built from other drone recordings (the Lund and Halmstad datasets), with the same war
+  soundscape and distractors. None of the models are trained on these
   recordings. Figures from the copy are development figures, not results.
 
 ## Reporting a result
@@ -166,7 +171,8 @@ Every reported number states the conditions it was measured under: which test
 and sources, the background and levels, the window and hop, and how many
 drone and no-drone windows it covers.
 
-New models are always reported next to two simple **baselines**:
+During development, new models were reported next to two simple
+**baselines**:
 
 - **comb**: a hand-made detector that looks for the evenly spaced tones
   (harmonics) that a drone's propellers produce. It needs no training.
@@ -174,4 +180,5 @@ New models are always reported next to two simple **baselines**:
   summary statistics of MFCCs, computed from the same mel frontend as the
   neural networks.
 
-If a neural network cannot beat these, its complexity is not paying off.
+If a neural network cannot beat these, its complexity is not paying off. The
+baselines were not included in the final test runs.

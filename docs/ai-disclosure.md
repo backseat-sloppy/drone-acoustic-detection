@@ -7,7 +7,7 @@ nav_order: 4
 
 ## AI Disclosure
 
-Generative AI models, including Claude and Copilot, have been used extensively in the development of this project and the accompanying machine learning models. Specifically, GenAI has been used as a tool during the following tasks:
+Generative AI models, including Anthropic's Claude and Microsoft Copilot, have been used extensively in the development of this project and the accompanying machine learning models. Specifically, GenAI has been used as a tool during the following tasks:
 
 * Gathering research topics.
 * Coding scripts.
