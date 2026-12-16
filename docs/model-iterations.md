@@ -12,7 +12,8 @@ A condensed account of how the detector was developed: every training
 iteration in one table, then the choices that shaped the work and what
 each one taught us. The full lab notebook, with every command, commit and
 number, is [`docs/REPORT.md`](https://github.com/backseat-sloppy/drone-acoustic-detection/blob/master/docs/REPORT.md)
-in the repository. Entry numbers on this page (for example *entry 037*)
+in the repository. The technical settings of every iteration are listed under
+[Model Specifications](model-specifications.html). Entry numbers on this page (for example *entry 037*)
 refer to it.
 
 <details open markdown="block">
@@ -123,7 +124,7 @@ rig. It ranked first on the first run of test 1 (entry 182).
 
 ---
 
-## The baseline pipeline
+## The fixed pipeline
 
 What stayed fixed through most of the work, so that iterations could be
 compared:
@@ -144,10 +145,6 @@ compared:
 - **Training.** AdamW, learning rate 2e-3 on a one-cycle schedule, weight
   decay 1e-2, batch 64, SpecAugment, a fixed budget of 200,000 windows,
   half drone and half not, final weights kept (no best-epoch selection).
-- **Baselines**, reported next to every model:
-  - `comb`, a harmonic comb detector with no training, which looks for a
-    stack of harmonics with a fundamental between 35 and 330 Hz.
-  - `lgbm`, LightGBM on log-mel features.
 
 ---
 
@@ -581,8 +578,7 @@ a quieter background or a lower speed.
 **The CRNN separates better than its threshold suggests.** Without any
 threshold, the it9 CRNN's confidence stays above the highest no-drone value
 it ever gave in these runs from about 2-4 s before impact (12 of 13 rounds),
-and briefly from about 7 s. The `comb` baseline's highest no-drone value is
-above its drone peak: it cannot warn in war.
+and briefly from about 7 s.
 
 **Cars set the false alarms.** On war and wind alone the it9 CRNN never
 exceeds 0.43, so no threshold above that gives a false alarm there. On the

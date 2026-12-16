@@ -175,7 +175,7 @@ environment the detector is meant for.
 
 ## Keeping the evaluation honest
 
-Four rules applied to every iteration:
+Three rules applied to every iteration:
 
 - **Split by recording, never by clip.** Neighbouring windows from one
   recording share the microphone, the site and the background, so a random
@@ -190,10 +190,6 @@ Four rules applied to every iteration:
   in code. To tune without touching ITU ARIS, a development copy of an earlier
   version of the Real Drone Test was built from drone recordings no model was
   trained on (Lund and Halmstad).
-- **Baselines.** During development, new models were compared with two simple
-  detectors: a harmonic comb filter with no training, and a LightGBM model on
-  MFCC statistics. A neural network that cannot beat them is not worth its
-  complexity. The baselines were not included in the final test runs.
 
 ## Testing methodology
 

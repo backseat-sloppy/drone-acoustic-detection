@@ -76,7 +76,9 @@ explanation rather than leaving several open. Of the 34 experiments run, most
 changed the training data, that is, which recordings were used and how
 training windows were built. Fewer changed the network or the frontend.
 
-The iterations are summarised under [Model Iterations](model-iterations.html).
+The iterations are summarised under [Model Iterations](model-iterations.html),
+and the technical settings of each are listed under
+[Model Specifications](model-specifications.html).
 
 ## Final training
 

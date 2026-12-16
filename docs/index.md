@@ -32,6 +32,7 @@ This page contains documentation for a project on acoustic drone detection devel
 | [Processing Pipeline](pipeline.html) | How audio becomes a confidence, step by step, and the final network |
 | [Model Training](model-training.html) | The data, the development process and the final training setup |
 | [Model Iterations](model-iterations.html) | Every iteration of the development, what was tried and what it taught us |
+| [Model Specifications](model-specifications.html) | The technical settings of every model iteration |
 | [Evaluation Methods](evaluation-methods.html) | The distractors and the three tests, one per research question |
 | [Results](results.html) | The results of the three tests, one page per test |
 | [Running the Detector](running-the-detector.html) | How to set up the code and run the final detector on files or a live microphone |

@@ -170,15 +170,3 @@ A development copy of test 1
 Every reported number states the conditions it was measured under: which test
 and sources, the background and levels, the window and hop, and how many
 drone and no-drone windows it covers.
-
-During development, new models were reported next to two simple
-**baselines**:
-
-- **comb**: a hand-made detector that looks for the evenly spaced tones
-  (harmonics) that a drone's propellers produce. It needs no training.
-- **lgbm**: a gradient-boosted decision tree model (LightGBM) trained on
-  summary statistics of MFCCs, computed from the same mel frontend as the
-  neural networks.
-
-If a neural network cannot beat these, its complexity is not paying off. The
-baselines were not included in the final test runs.

@@ -284,22 +284,6 @@ the impulse response of the room used in test 3.
 
 The training procedure is described under [Model Training](model-training.html).
 
-## Baselines
-
-During development, results were reported next to two simple detectors (not
-included in the final test runs). They share steps 1 and
-2, and give a score per window in the same way:
-
-- **comb** needs no training. It runs its own, longer FFT (2048 points) to
-  resolve the blade-pass tone, searches for an evenly spaced stack of
-  harmonics with a fundamental between 100 and 300 Hz, and allows the upper
-  harmonics to smear, as a drone's do. A steady machine, such as a lawn mower,
-  is less likely to pass, because its fundamental is checked separately.
-- **lgbm** uses the same log-mel frontend and level normalisation (steps 3
-  and 4), summarises each window as the mean and spread of 20 MFCCs and their
-  changes over time, and classifies that summary with a gradient-boosted tree
-  model (LightGBM).
-
 ## Frontend changes tested and not adopted
 
 The frontend above has been challenged several times. Each change was tested
@@ -322,9 +306,8 @@ The details are in [Model Iterations](model-iterations.html).
 | Reading files, sliding window, scoring a file | `src/dad/wavio.py` |
 | Live microphone, block by block | `src/dad/live.py` |
 | Log-mel, streaming ring buffer | `src/dad/features.py` |
-| Level normalisation, scorers (network, comb, LightGBM) | `src/dad/realrun.py` |
+| Level normalisation, network scorer | `src/dad/realrun.py` |
 | Networks | `src/dad/models/zoo.py`, `src/dad/models/dscnn.py` |
-| Comb baseline | `src/dad/gate.py` |
 
 To run the final it30.5 CRNN over WAV files, with its frozen threshold:
 
