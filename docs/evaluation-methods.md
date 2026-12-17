@@ -114,6 +114,41 @@ before it reaches the detector.
 | **Distractors** | Wind at 25 dB in every round. Cars (10 dB), the helicopter (50 dB) and insects (30 dB) each either on or off, giving 8 backgrounds |
 | **Size** | 248 rounds |
 
+### Spatialization
+
+The point sources are placed with Vector Base Amplitude Panning (VBAP;
+Pulkki, 1997). VBAP places a virtual source between the loudspeakers by
+setting their amplitudes.
+
+- **Layout.** The 39 speakers lie on a dome around the microphones, which
+  stand at its centre: 1 speaker at 90° elevation, 6 at 60°, 10 at 30°,
+  12 at 0° and 10 at −30°. Azimuth is counted anticlockwise from the front
+  (90° = left), and the conventions were checked by ear at the array.
+- **Triangles.** The convex hull of the 39 speaker directions splits the dome
+  into 74 triangles of three speakers each.
+- **Gains.** For a source direction, the three gains of a triangle solve
+  "gains × speaker directions = source direction". The triangle whose
+  smallest gain is largest contains the source and is used. Its gains are
+  clipped at zero and scaled to unit power, so the loudness stays the same
+  wherever the source is.
+- **Updates.** A moving source gets new gains every 10 ms, interpolated
+  linearly in between. A REAPER plugin (`drone_array_vbap.jsfx`) does the
+  same in real time with the same triangles.
+
+How each sound in a round is placed:
+
+| Sound | Placement |
+|---|---|
+| **Drone** | One VBAP source. Its direction stays fixed for the round, since the approach is a straight dive: a random azimuth and 5–40° up |
+| **War soundscape** | Each track (talk, footsteps, shots and so on) is its own VBAP source at ear height. The scene faces one random direction per round, and the tracks sit within ±12° of it |
+| **Wind** | Every speaker, each playing from its own point in the loop. The copies are uncorrelated, so the sound is diffuse and the level at the centre equals the layer's level |
+| **Cars, helicopter, insects** | Fixed speakers: cars on speaker 21 (left, at ear height), the helicopter on 11 (30° up), insects on 33 and 35 (30° down, near the ground) |
+
+The virtual tests' ground reflection and outdoor reverb are left out here,
+since the room adds its own. The code is in `scripts/reaper_array.py`
+(`vbap`) and `scripts/reaper_live.py` (`spatial`), and REPORT entries 248
+and 286–287 record how it was built and checked.
+
 The same rounds were also mixed digitally, so the physical and virtual results
 can be compared round for round.
 
