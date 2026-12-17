@@ -1,0 +1,235 @@
+{
+ "source": {
+  "run": "FINAL_PHYS_COMPLETE (physical and VirtualEdition), no Steady_10 and Steady_07",
+  "rounds_csv_rows": 992,
+  "plan_rounds": 488,
+  "rounds_per_detector": 248,
+  "subset": true,
+  "built": "2026-12-17",
+  "script": "scripts/report_results/build_explorer_data.py",
+  "kind": "modified"
+ },
+ "conditions": {
+  "window_s": 1.0,
+  "hop_s": 0.125,
+  "round_s": 20.0,
+  "step_s": 4.0,
+  "pooled": [],
+  "constant": {
+   "pitch": "1",
+   "drone_level_db": "80",
+   "war soundscape": "60",
+   "wind (Pd)": "25"
+  },
+  "approach": {
+   "closest_m": 1.0,
+   "doppler": true,
+   "reverb": false,
+   "ground": true,
+   "angle_deg": 10.0,
+   "mic_h": 1.5,
+   "outdoor_reverb": true,
+   "critical_m": 100.0
+  },
+  "thresholds": {
+   "it30 CRNN half s1": 0.46457439661026,
+   "it30.5 CRNN ir s0": 0.4539233446121216
+  },
+  "reaction_s": 3.0
+ },
+ "detectors": [
+  {
+   "name": "it30 CRNN half s1",
+   "file": "it30_CRNN_half_s1.bin",
+   "threshold": 0.46457439661026
+  },
+  {
+   "name": "it30.5 CRNN ir s0",
+   "file": "it30.5_CRNN_ir_s0.bin",
+   "threshold": 0.4539233446121216
+  }
+ ],
+ "dims": [
+  {
+   "id": "version",
+   "label": "Version",
+   "values": [
+    "Physical",
+    "Virtual"
+   ],
+   "layer": false
+  },
+  {
+   "id": "file",
+   "label": "Drone",
+   "values": [
+    "drone1_2_Audio_2_raw_00m14-00m24.wav",
+    "drone_2_Audio_2_raw_0127-0137.wav"
+   ],
+   "layer": false,
+   "labels": [
+    "AnechoicDrone_1",
+    "AnechoicDrone_2"
+   ]
+  },
+  {
+   "id": "speed_kmh",
+   "label": "Speed (km/h)",
+   "values": [
+    "80",
+    "105",
+    "130",
+    "155",
+    "180"
+   ],
+   "layer": false
+  },
+  {
+   "id": "start_s",
+   "label": "Drone start (s)",
+   "values": [
+    "0",
+    "4",
+    "8"
+   ],
+   "layer": false
+  },
+  {
+   "id": "cars",
+   "label": "Cars",
+   "values": [
+    "off",
+    "10"
+   ],
+   "layer": true
+  },
+  {
+   "id": "helicopter",
+   "label": "Helicopter",
+   "values": [
+    "off",
+    "50"
+   ],
+   "layer": true
+  },
+  {
+   "id": "insects",
+   "label": "Insects",
+   "values": [
+    "off",
+    "30"
+   ],
+   "layer": true
+  }
+ ],
+ "cells": 480,
+ "layout": [
+  {
+   "field": "recall",
+   "type": "u16",
+   "offset": 0,
+   "scale": 70283.91304347826
+  },
+  {
+   "field": "fpr",
+   "type": "u16",
+   "offset": 960,
+   "scale": 94816.59574468085
+  },
+  {
+   "field": "delay",
+   "type": "u16",
+   "offset": 1920,
+   "scale": 7108.572364733999
+  },
+  {
+   "field": "lead",
+   "type": "u16",
+   "offset": 2880,
+   "scale": 7489.714285714285
+  },
+  {
+   "field": "conf_drone",
+   "type": "u16",
+   "offset": 3840,
+   "scale": 75126.34303041756
+  },
+  {
+   "field": "conf_no_drone",
+   "type": "u16",
+   "offset": 4800,
+   "scale": 115258.11448038103
+  },
+  {
+   "field": "detected",
+   "type": "u8",
+   "offset": 5760,
+   "scale": 1.0
+  },
+  {
+   "field": "false_alarm",
+   "type": "u8",
+   "offset": 6240,
+   "scale": 1.0
+  },
+  {
+   "field": "lead_3s",
+   "type": "u8",
+   "offset": 6720,
+   "scale": 1.0
+  },
+  {
+   "field": "delay_n",
+   "type": "u8",
+   "offset": 7200,
+   "scale": 1.0
+  },
+  {
+   "field": "lead_n",
+   "type": "u8",
+   "offset": 7680,
+   "scale": 1.0
+  }
+ ],
+ "constants": {
+  "rounds": 1.0,
+  "recall_n": 1.0,
+  "fpr_n": 1.0,
+  "conf_drone_n": 1.0,
+  "conf_no_drone_n": 1.0
+ },
+ "no_drone": {
+  "dims": [
+   "version",
+   "cars",
+   "helicopter",
+   "insects"
+  ],
+  "cells": 16,
+  "layout": [
+   {
+    "field": "fpr",
+    "type": "u16",
+    "offset": 8160,
+    "scale": 385648.2692307692
+   },
+   {
+    "field": "conf_no_drone",
+    "type": "u16",
+    "offset": 8192,
+    "scale": 406038.95681545546
+   },
+   {
+    "field": "false_alarm",
+    "type": "u8",
+    "offset": 8224,
+    "scale": 1.0
+   }
+  ],
+  "constants": {
+   "rounds": 1.0,
+   "fpr_n": 1.0,
+   "conf_no_drone_n": 1.0
+  }
+ }
+}

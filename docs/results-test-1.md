@@ -16,7 +16,7 @@ of ten levels. A second run played 35 Fraunhofer recordings of a Phantom 4
 drone the same way. The setup is described under
 [Evaluation Methods](evaluation-methods.html#test-1-real-drone-test).
 
-> The results will be added here when they are final in the project paper.
+> The written results will be added here when they are final in the project paper. The explorer and figures under [Explore the results](#explore-the-results) are already complete.
 {: .text-grey-dk-000 }
 
 <details open markdown="block">

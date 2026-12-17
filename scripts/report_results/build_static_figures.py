@@ -74,7 +74,7 @@ def speed_of(label: str) -> float:
 
 # ------------------------------------------------------------------ pass 1: the rounds' settings
 
-def read_rounds(paths: list[Path], cfg: dict, layers: list[str], speeds: list[float], log) -> dict:
+def read_rounds(paths: list[Path], cfg: dict, layers: list[str], speeds: list[float], log, subset=False) -> dict:
     """Per round number: drone or not, start, the drone span (s0, s1, impact; no impact for a real drone) in the
     file, speed index (0 without speeds) and which distractor layers are on. One detector's rows are enough
     (every detector has the same rounds); a round in two shards is read once."""
@@ -109,7 +109,7 @@ def read_rounds(paths: list[Path], cfg: dict, layers: list[str], speeds: list[fl
                 n += 1
                 if n % 500000 == 0:
                     log(f"rounds.csv: {n:,} rounds")
-    if not m["seen"][1:].all():
+    if not subset and not m["seen"][1:].all():
         raise SystemExit("rounds.csv lacks some rounds of the plan")
     return m
 
@@ -352,8 +352,8 @@ def stream_scores(files: list[Path], m: dict, acc: Acc, layers: list[str], log, 
         flush(d)
     log(f"scores: {st['n']:,} arrays read, {st['dups']:,} duplicates skipped "
         "(a file read again counts its members already done)")
-    if not limit and not done[1:].all():
-        raise SystemExit("the score files lack some rounds of the plan")
+    if not limit and not done[m["seen"]].all():
+        raise SystemExit("the score files lack some rounds of rounds.csv")
 
 
 # ------------------------------------------------------------------ figures
@@ -575,6 +575,164 @@ def draw(acc: Acc, out: Path, speeds: list[float], log):
     return rows
 
 
+def build_acc(cfg: dict, rounds_files, score_files, cache, reuse, limit, subset, log) -> "Acc":
+    """The histograms of one run: from the cache, or one pass over its rounds and scores. The ROC groups use only
+    the distractors that are off in some round: a layer on in every round (Test 3's wind) is background, as the
+    war soundscape, so "no distractors" still has rounds (as the GUI's distractors())."""
+    plan = cfg["plan"]
+    impact = plan["kind"] == "modified"
+    if reuse and cache and cache.exists():
+        log(f"histograms from {cache}")
+        return Acc.load(cache)
+    layers = [n for n in plan["layers"] if n != "war soundscape"]
+    speeds = sorted(float(v) for v in plan["speeds"]) if impact else []
+    rc = cache.with_suffix(".rounds.npz") if cache else None
+    if rc and rc.exists():
+        m = dict(np.load(rc))
+        log(f"the rounds' settings from {rc}")
+    else:
+        m = read_rounds(rounds_files, cfg, layers, speeds, log, subset)
+        if rc:
+            np.savez_compressed(rc, **m)
+    vary = [j for j in range(len(layers)) if not m["on"][m["seen"], j].all()]
+    layers = [layers[j] for j in vary]
+    m["on"] = m["on"][:, vary]
+    names = [LAYER_NAMES.get(n, n) for n in layers]
+    groups = ["all rounds", "no distractors", *(["all distractors on"] if len(layers) > 1 else []),
+              *(f"{n} on" for n in names), *(f"only {n}" for n in names)]
+    log(f"{int(m['drone'].sum()):,} drone rounds, {int((m['seen'] & ~m['drone']).sum()):,} no-drone rounds; "
+        f"distractors that vary: {names}")
+    acc = Acc(plan["detectors"], groups, max(1, len(speeds)), np.array([cfg["thresholds"][d] for d in plan["detectors"]]),
+              impact)
+    stream_scores(score_files, m, acc, layers, log, limit)
+    if cache:
+        acc.save(cache)
+        log(f"histograms kept in {cache}")
+    return acc
+
+
+def draw_compare(accs: dict, out: Path, speeds: list[float], det: str, log) -> list[dict]:
+    """The figures with the versions of one test as the series (Test 3: physical against virtual), for one
+    detector; the CSV files hold every detector."""
+    plt = style()
+    labs = list(accs)
+    col = dict(zip(labs, ("#338ced", "#e76624", "#00a888", "#d28e05")))   # as the explorer's version series
+    a0 = accs[labs[0]]
+    di, g_all = a0.dets.index(det), a0.groups.index("all rounds")
+    dot = dict(ms=6, mec=SURFACE, mew=1.5, zorder=5)
+
+    # ---- ROC
+    fig, axs = plt.subplots(1, 2, figsize=(9, 3.8))
+    rows = []
+    for lab, acc in accs.items():
+        c = roc(acc, di, g_all)
+        x, y = thin(c["fpr"], c["tpr"])
+        axs[0].plot(x, y, color=col[lab], label=f"{lab}  AUC {round(c['auc'], 4):.3f}")
+        xl, yl = thin(np.maximum(c["fpr"], 1e-7), c["tpr"], logx=True)
+        axs[1].plot(xl, yl, color=col[lab], label=lab)
+        tp, fp = acc.at_thr[di, g_all] / [c["npos"], c["nneg"]]
+        for ax in axs:
+            ax.plot([fp], [tp], "o", color=col[lab], **dot)
+        for dj, d in enumerate(acc.dets):
+            for g, name in enumerate(acc.groups):
+                cg = roc(acc, dj, g)
+                if not cg["npos"] or not cg["nneg"]:
+                    continue
+                tpg, fpg = acc.at_thr[dj, g] / [cg["npos"], cg["nneg"]]
+                rows.append(dict(version=lab, detector=d, group=name, auc=round(cg["auc"], 4), drone_windows=cg["npos"],
+                                 no_drone_windows=cg["nneg"], threshold=round(float(acc.thr[dj]), 4),
+                                 tpr_at_threshold=round(float(tpg), 4), fpr_at_threshold=round(float(fpg), 5),
+                                 **{f"tpr_at_fpr_{f}": (None if tpr_at(cg, f) is None else round(tpr_at(cg, f), 4))
+                                    for f in (0.001, 0.01, 0.05, 0.1)}))
+    axs[0].plot([0, 1], [0, 1], color=AXIS, lw=0.8, ls=(0, (4, 3)))
+    axs[0].set(xlim=(0, 1), ylim=(0, 1), xlabel="False-positive rate (no-drone windows)",
+               ylabel="True-positive rate (drone windows)", title=f"ROC, {short(det)}, all rounds")
+    axs[1].set(xscale="log", xlim=(1e-5, 1), ylim=(0, 1), xlabel="False-positive rate, log axis",
+               title="The same, low false-positive rates")
+    axs[0].legend(loc="lower right")
+    fig.text(0.01, 0.01, "Dots: the frozen threshold. 1 s windows, 0.125 s hop; windows straddling the drone's start "
+             "or end are left out.", fontsize=8, color=INK2)
+    fig.tight_layout(rect=(0, 0.04, 1, 1))
+    fig.savefig(out / "roc.svg")
+    plt.close(fig)
+    with open(out / "roc_auc.csv", "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+
+    # ---- confidence before impact, one panel per speed
+    x = (np.arange(NK) + K0) * HOP
+    fig, axs = plt.subplots(1, len(speeds), figsize=(10, 3.2), sharey=True)
+    over = []
+    for si, (ax, sp) in enumerate(zip(np.atleast_1d(axs), speeds)):
+        for lab, acc in accs.items():
+            per = np.where(acc.t_n[di, si] > 0, acc.t_sum[di, si] / np.maximum(acc.t_n[di, si], 1), np.nan)
+            ax.plot(x, 100 * per, color=col[lab], label=lab)
+        ax.axvline(DRONE_S, color=INK2, lw=1, ls=(0, (4, 3)))
+        ax.set(title=f"{sp:g} km/h", xlim=(-2, DRONE_S + 1), ylim=(0, 100), xticks=(0, 5, 10))
+    np.atleast_1d(axs)[0].set_ylabel("Mean confidence (%)")
+    np.atleast_1d(axs)[0].legend(loc="upper left", fontsize=8)
+    fig.supxlabel("Time in the drone file (s), impact at 10 s (dashed)", fontsize=9, color=INK2)
+    fig.tight_layout()
+    fig.savefig(out / "confidence_over_time.svg")
+    plt.close(fig)
+    for lab, acc in accs.items():
+        for dj, d in enumerate(acc.dets):
+            for si, sp in enumerate(speeds):
+                for k in range(NK):
+                    if acc.t_n[dj, si, k]:
+                        h = np.cumsum(acc.t_hist[dj, si, k])
+                        q25, q75 = (np.searchsorted(h, h[-1] * p) / NQ for p in (0.25, 0.75))
+                        over.append((lab, d, sp, round(float(x[k]), 3), round(float(acc.t_sum[dj, si, k] / acc.t_n[dj, si, k]), 5),
+                                     q25, q75, int(acc.t_n[dj, si, k])))
+    with open(out / "confidence_over_time.csv", "w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        w.writerow(["version", "detector", "speed_kmh", "time_in_drone_file_s", "mean", "p25", "p75", "windows"])
+        w.writerows(over)
+
+    # ---- the threshold trade-off
+    fig, axs = plt.subplots(1, 2, figsize=(9, 3.8))
+    trade = []
+    for lab, acc in accs.items():
+        for dj, d in enumerate(acc.dets):
+            sw = sweep(acc, dj)
+            ex, n = acc.exact[dj].sum(0), acc.rounds[dj].sum()
+            fpr = acc.at_thr[dj, g_all, 1] / acc.neg[dj, g_all].sum()
+            if dj == di:
+                ok = sw["fpr"] > 0
+                axs[0].plot(sw["fpr"][ok], 100 * sw["l3"][ok], color=col[lab], label=lab)
+                good = ok & (sw["detected"] * sw["rounds"] >= 100)
+                axs[1].plot(sw["fpr"][good], sw["lead"][good], color=col[lab], label=lab)
+                axs[0].plot([fpr], [100 * ex[2] / n], "o", color=col[lab], **dot)
+                axs[1].plot([fpr], [ex[1] / ex[0]], "o", color=col[lab], **dot)
+            for t in range(0, NB + 1, 20):
+                trade.append((lab, d, round(sw["t"][t], 4), round(float(sw["fa_h"][t]), 4), round(float(sw["fpr"][t]), 6),
+                              round(float(sw["detected"][t]), 5), round(float(sw["l3"][t]), 5),
+                              None if np.isnan(sw["lead"][t]) else round(float(sw["lead"][t]), 4)))
+            log(f"{lab} {short(d)} at {acc.thr[dj]:.4f}: detected {ex[0] / n:.4f}, >= 3 s {ex[2] / n:.4f}, "
+                f"mean lead {ex[1] / ex[0]:.4f} s, window FPR {fpr:.5f}, {acc.fa_exact[dj]:,} false alarms in "
+                f"{sw['hours'] * 60:.1f} min of no-drone audio")
+    xl = "False-positive rate (no-drone windows), log axis"
+    axs[0].set(xscale="log", xlim=(1e-5, 1), ylim=(0, 100), xlabel=xl, ylabel="Detected ≥ 3 s before impact (%)",
+               title=f"Early detection against false positives, {short(det)}")
+    axs[1].set(xscale="log", xlim=(1e-5, 1), xlabel=xl, ylabel="Mean time before impact (s)",
+               title="Time before impact against false positives")
+    axs[0].legend(loc="upper left")
+    fig.text(0.01, 0.055, "Each curve moves the threshold from high (left) to low (right). Dots: the frozen threshold.",
+             fontsize=8, color=INK2)
+    fig.text(0.01, 0.015, "A false positive is a no-drone window at or above the threshold. With a 0.125 s hop, 1 % is "
+             "288 alarming windows per hour of no-drone audio.", fontsize=8, color=INK2)
+    fig.tight_layout(rect=(0, 0.08, 1, 1))
+    fig.savefig(out / "threshold_tradeoff.svg")
+    plt.close(fig)
+    with open(out / "threshold_tradeoff.csv", "w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        w.writerow(["version", "detector", "threshold", "false_alarms_per_hour", "no_drone_window_fpr", "detected",
+                    "detected_3s_before_impact", "mean_time_before_impact_s"])
+        w.writerows(trade)
+    return rows
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("run", type=Path)
@@ -585,6 +743,11 @@ def main():
     ap.add_argument("--rounds", nargs="+", help="glob patterns of the rounds.csv files (default RUN_DIR/rounds.csv)")
     ap.add_argument("--scores", nargs="+", help="glob patterns of the score files (default RUN_DIR/scores.npz): "
                                                 "the shards of a run that was not merged; duplicates are read once")
+    ap.add_argument("--versions", nargs="+", metavar="LABEL=DIR",
+                    help="several runs of the same plan drawn as the series of one set of figures (Test 3: physical "
+                         "against virtual); each from DIR/rounds.csv and DIR/scores.npz, the config from RUN_DIR")
+    ap.add_argument("--subset", action="store_true", help="the run holds only part of its plan's rounds")
+    ap.add_argument("--detector", help="with --versions: the detector the figures draw (default the newest)")
     a = ap.parse_args()
     t0 = time.time()
     log = lambda s: print(f"[{time.time() - t0:6.0f} s] {s}", flush=True)  # noqa: E731
@@ -594,31 +757,31 @@ def main():
     expand = lambda pats: [Path(p) for pat in pats for p in sorted(glob.glob(pat))]  # noqa: E731
     rounds_files = expand(a.rounds) if a.rounds else [a.run / "rounds.csv"]
     score_files = expand(a.scores) if a.scores else [a.run / "scores.npz"]
-    layers = [n for n in plan["layers"] if n != "war soundscape"]
     speeds = sorted(float(s) for s in plan["speeds"]) if impact else []
-    names = [LAYER_NAMES.get(n, n) for n in layers]
-    groups = ["all rounds", "no distractors", "all distractors on", *(f"{n} on" for n in names),
-              *(f"only {n}" for n in names)]
-    if a.reuse and a.cache and a.cache.exists():
-        acc = Acc.load(a.cache)
-        log(f"histograms from {a.cache}")
-    else:
-        rc = a.cache.with_suffix(".rounds.npz") if a.cache else None
-        if rc and rc.exists():
-            m = dict(np.load(rc))
-            log(f"the rounds' settings from {rc}")
-        else:
-            m = read_rounds(rounds_files, cfg, layers, speeds, log)
-            if rc:
-                np.savez_compressed(rc, **m)
-        log(f"{int(m['drone'].sum()):,} drone rounds, {int((~m['drone'][1:]).sum()):,} no-drone rounds")
-        acc = Acc(plan["detectors"], groups, max(1, len(speeds)),
-                  np.array([cfg["thresholds"][d] for d in plan["detectors"]]), impact)
-        stream_scores(score_files, m, acc, layers, log, a.limit)
-        if a.cache:
-            acc.save(a.cache)
-            log(f"histograms kept in {a.cache}")
     a.out.mkdir(parents=True, exist_ok=True)
+    if a.versions:
+        accs = {}
+        for lab, d in (v.split("=", 1) for v in a.versions):
+            cache = a.cache.with_name(f"{a.cache.stem}_{lab}.npz") if a.cache else None
+            log(f"version {lab}: {d}")
+            accs[lab] = build_acc(cfg, [Path(d) / "rounds.csv"], [Path(d) / "scores.npz"], cache, a.reuse, a.limit,
+                                  a.subset, log)
+        det = a.detector or plan["detectors"][-1]
+        rows = draw_compare(accs, a.out, speeds, det, log)
+        by = {(r["version"], r["group"]): r for r in rows if r["detector"] == det}
+        f = lambda v, p=1: "–" if v is None else f"{100 * v:.{p}f} %"  # noqa: E731
+        print(f"\n| Rounds ({short(det)}) | " + " | ".join(accs) + " |\n|---|" + "---:|" * len(accs))
+        for g in accs[next(iter(accs))].groups:
+            print(f"| {g} | " + " | ".join(f"{by[(v, g)]['auc']:.3f}" if (v, g) in by else "–" for v in accs) + " |")
+        print("\n| Version | AUC | Hit rate at 0.1 % FPR | Hit rate at 1 % FPR | At its threshold: hit rate | FPR |")
+        print("|---|---:|---:|---:|---:|---:|")
+        for v in accs:
+            r = by[(v, "all rounds")]
+            print(f"| {v} | {r['auc']:.3f} | {f(r['tpr_at_fpr_0.001'])} | {f(r['tpr_at_fpr_0.01'])} | "
+                  f"{f(r['tpr_at_threshold'])} | {f(r['fpr_at_threshold'], 2)} |")
+        log("done")
+        return
+    acc = build_acc(cfg, rounds_files, score_files, a.cache, a.reuse, a.limit, a.subset, log)
     rows = draw(acc, a.out, speeds, log)
     # the page's tables, in markdown: AUC per group, and the all-rounds hit rates
     names = [short(d) for d in reversed(acc.dets)]

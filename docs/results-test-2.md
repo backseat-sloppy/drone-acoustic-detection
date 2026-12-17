@@ -15,7 +15,7 @@ The two AAU drones were flown virtually straight at the listener at three
 levels, 21 speeds and ten pitch factors. The setup is described under
 [Evaluation Methods](evaluation-methods.html#test-2-modified-drone-test).
 
-> The results will be added here when they are final in the project paper.
+> The written results will be added here when they are final in the project paper. The explorer and figures under [Explore the results](#explore-the-results) are already complete.
 {: .text-grey-dk-000 }
 
 <details open markdown="block">

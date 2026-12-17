@@ -106,6 +106,12 @@ def main():
                     help="the rounds.csv files to read (default RUN_DIR/rounds.csv): the shards of a run that was not "
                          "merged; a round and detector found twice is counted once, and the two rows must agree")
     ap.add_argument("--name", help="the run's name in meta.json (default: RUN_DIR's folder name)")
+    ap.add_argument("--versions", nargs="+", metavar="LABEL=DIR",
+                    help="several runs of the same plan as one cube, with a Version filter (for example the physical "
+                         "and the virtual Test 3); each run's rows are read from DIR/rounds.csv, the config from RUN_DIR")
+    ap.add_argument("--subset", action="store_true",
+                    help="the run holds only part of its plan's rounds (a folder with some drones taken out): the "
+                         "settings' values come from the rows, and the row count is not checked against the plan")
     a = ap.parse_args()
     names = dict(x.split("=", 1) for x in a.label)
     t0 = time.time()
@@ -113,82 +119,114 @@ def main():
 
     cfg = json.loads((a.run / "config.json").read_text(encoding="utf-8"))
     plan, dets = cfg["plan"], cfg["plan"]["detectors"]
+    versions = [v.split("=", 1) for v in a.versions or []]
+    sources = ([(lab, Path(d) / "rounds.csv") for lab, d in versions] if versions
+               else [(None, p) for p in a.rounds or [a.run / "rounds.csv"]])
+
+    def read(path):
+        """The rows of one rounds.csv as (column index, row)."""
+        with open(path, newline="", encoding="utf-8") as fh:
+            rd = csv.reader(fh)
+            head = next(rd)
+            c = {h: i for i, h in enumerate(head)}
+            for row in rd:
+                yield c, row
+
+    def settings_of(c, row) -> dict:
+        file, speed, pitch = drone_parts(row[c["drone"]])
+        out = dict(file=file, drone=file, speed_kmh=key(speed), pitch=key(pitch),
+                   drone_level_db=key(row[c["drone_level_db"]]), start_s=key(row[c["start_s"]]))
+        out.update({n: key(row[c[f"{n}_db"]]) for n in plan["layers"]})
+        return out
+
     sets = settings(plan)
-    # start times: the plan has none, the rounds do; a setting with one value is constant, not a filter
-    starts = sorted({float(s) for s in range(int(plan["length_s"] - 10 + 1))}) if "start_s" not in a.pool else []
+    seen_vals = None
+    if a.subset or "start_s" not in a.pool:                  # the values the rows hold, in the plan's order
+        seen_vals = {}
+        for _, path in sources:
+            for c, row in read(path):
+                if row[c["drone"]] != "none":
+                    for k, v in settings_of(c, row).items():
+                        seen_vals.setdefault(k, set()).add(v)
+        log(f"values in the rows: { {k: len(v) for k, v in seen_vals.items()} }")
     for s in sets:
         if s["id"] == "start_s":
-            s["values"] = [key(v) for v in starts]
+            s["values"] = (sorted(seen_vals["start_s"], key=float) if seen_vals and "start_s" not in a.pool else [])
+        elif seen_vals and s["values"]:
+            s["values"] = [v for v in s["values"] if v in seen_vals.get(s["id"], ())]
+    # a setting with one value is constant, not a filter
     const = {s["id"]: s["values"][0] for s in sets if s["values"] is not None and len(s["values"]) == 1}
     dims = [s for s in sets if s["id"] not in a.pool and s["values"] and len(s["values"]) > 1]
+    if versions:
+        dims.insert(0, dict(id="version", label="Version", values=[lab for lab, _ in versions]))
     sizes = [len(s["values"]) for s in dims]
     n_cells = int(np.prod(sizes))
     index = [{v: i for i, v in enumerate(s["values"])} for s in dims]
     strides = np.cumprod([1, *sizes[::-1]])[::-1][1:].tolist()
     layer_dims = [s for s in dims if s.get("layer")]
+    nd_dims = ([dims[0]] if versions else []) + layer_dims   # what a no-drone round can be filtered by
     log(f"{len(dims)} filters {[s['id'] for s in dims]}, {n_cells:,} cells per detector, {len(dets)} detectors")
 
     fields = [*COUNT_FIELDS, *SUM_FIELDS, *(f"{f}_n" for f in SUM_FIELDS)]
     cube = {f: np.zeros((len(dets), n_cells)) for f in fields}
-    nod_cells = int(np.prod([len(s["values"]) for s in layer_dims])) if layer_dims else 1
+    nod_cells = int(np.prod([len(s["values"]) for s in nd_dims])) if nd_dims else 1
     nod = {f: np.zeros((len(dets), nod_cells)) for f in ("rounds", "false_alarm", "fpr", "fpr_n",
                                                          "conf_no_drone", "conf_no_drone_n")}
     det_i = {d: i for i, d in enumerate(dets)}
     R = cfg["count"]["total"]
-    seen = np.zeros((R + 1, len(dets)), bool)                # a round and detector already counted
-    sig = np.zeros((R + 1, len(dets)), np.int64)             # its numbers, to check a second copy against
+    seen = np.zeros((max(1, len(versions)), R + 1, len(dets)), bool)   # a round and detector already counted
+    sig = np.zeros((max(1, len(versions)), R + 1, len(dets)), np.int64)  # its numbers, to check a second copy
     rows = dups = differ = 0
-    for path in a.rounds or [a.run / "rounds.csv"]:
-        with open(path, newline="", encoding="utf-8") as fh:
-            rd = csv.reader(fh)
-            head = next(rd)
-            c = {h: i for i, h in enumerate(head)}
-            key_cols = [c[k] for k in ("tp", "fn", "fp", "tn", "first_alarm_s", "lead_s", "mean_conf_drone")]
-            for row in rd:
-                d = det_i[row[c["detector"]]]
-                rnd = int(row[0])
-                h = hash(tuple(row[i] for i in key_cols))
-                if seen[rnd, d]:                                 # the same round in two shards
-                    dups += 1
-                    differ += int(sig[rnd, d] != h)
-                    continue
-                seen[rnd, d], sig[rnd, d] = True, h
-                rows += 1
-                vals = dict(recall=num(row[c["recall"]]), fpr=num(row[c["false_positive_rate"]]),
-                            delay=num(row[c["delay_s"]]), lead=num(row[c["lead_s"]]),
-                            conf_drone=num(row[c["mean_conf_drone"]]), conf_no_drone=num(row[c["mean_conf_no_drone"]]))
-                fa = row[c["any_false_alarm"]] == "True"
-                layer_vals = {s["id"]: key(row[c[f"{s['id']}_db"]]) for s in layer_dims}
-                if row[c["drone"]] == "none":                    # a no-drone round: only the layers apply
-                    j = 0
-                    for s in layer_dims:
-                        j = j * len(s["values"]) + s["values"].index(layer_vals[s["id"]])
-                    nod["rounds"][d, j] += 1
-                    nod["false_alarm"][d, j] += fa
-                    for f in ("fpr", "conf_no_drone"):
-                        if vals[f] is not None:
-                            nod[f][d, j] += vals[f]
-                            nod[f"{f}_n"][d, j] += 1
-                    continue
-                file, speed, pitch = drone_parts(row[c["drone"]])
-                got = dict(file=file, drone=file, speed_kmh=key(speed), pitch=key(pitch),
-                           drone_level_db=key(row[c["drone_level_db"]]), start_s=key(row[c["start_s"]]), **layer_vals)
+    for vi, (vlab, path) in enumerate(sources):
+        vi = vi if versions else 0
+        key_cols = None
+        for c, row in read(path):
+            if key_cols is None:
+                key_cols = [c[k] for k in ("tp", "fn", "fp", "tn", "first_alarm_s", "lead_s", "mean_conf_drone")]
+            d = det_i[row[c["detector"]]]
+            rnd = int(row[0])
+            h = hash(tuple(row[i] for i in key_cols))
+            if seen[vi, rnd, d]:                             # the same round in two shards
+                dups += 1
+                differ += int(sig[vi, rnd, d] != h)
+                continue
+            seen[vi, rnd, d], sig[vi, rnd, d] = True, h
+            rows += 1
+            vals = dict(recall=num(row[c["recall"]]), fpr=num(row[c["false_positive_rate"]]),
+                        delay=num(row[c["delay_s"]]), lead=num(row[c["lead_s"]]),
+                        conf_drone=num(row[c["mean_conf_drone"]]), conf_no_drone=num(row[c["mean_conf_no_drone"]]))
+            fa = row[c["any_false_alarm"]] == "True"
+            got = settings_of(c, row)
+            got["version"] = vlab
+            if row[c["drone"]] == "none":                    # a no-drone round: only the layers (and version) apply
                 j = 0
-                for s, ix, st in zip(dims, index, strides):
-                    j += ix[got[s["id"]]] * st
-                cube["rounds"][d, j] += 1
-                cube["detected"][d, j] += row[c["first_alarm_s"]] not in ("", "None")
-                cube["false_alarm"][d, j] += fa
-                cube["lead_3s"][d, j] += vals["lead"] is not None and vals["lead"] >= REACTION_S
-                for f in SUM_FIELDS:
+                for s in nd_dims:
+                    j = j * len(s["values"]) + s["values"].index(got[s["id"]])
+                nod["rounds"][d, j] += 1
+                nod["false_alarm"][d, j] += fa
+                for f in ("fpr", "conf_no_drone"):
                     if vals[f] is not None:
-                        cube[f][d, j] += vals[f]
-                        cube[f"{f}_n"][d, j] += 1
-                if rows % 1_000_000 == 0:
-                    log(f"{rows:,} rows")
-    want = cfg["count"]["total"] * len(dets)
+                        nod[f][d, j] += vals[f]
+                        nod[f"{f}_n"][d, j] += 1
+                continue
+            j = 0
+            for s, ix, st in zip(dims, index, strides):
+                j += ix[got[s["id"]]] * st
+            cube["rounds"][d, j] += 1
+            cube["detected"][d, j] += row[c["first_alarm_s"]] not in ("", "None")
+            cube["false_alarm"][d, j] += fa
+            cube["lead_3s"][d, j] += vals["lead"] is not None and vals["lead"] >= REACTION_S
+            for f in SUM_FIELDS:
+                if vals[f] is not None:
+                    cube[f][d, j] += vals[f]
+                    cube[f"{f}_n"][d, j] += 1
+            if rows % 1_000_000 == 0:
+                log(f"{rows:,} rows")
+    want = cfg["count"]["total"] * len(dets) * max(1, len(versions))
     log(f"{rows:,} rows read ({dups:,} duplicates skipped, {differ:,} of them differing), plan says {want:,}")
-    if rows != want or not seen[1:].all():
+    if a.subset:
+        log("a subset of the plan (--subset): the row count is not checked against it")
+    elif rows != want or not seen[:, 1:].all():
         raise SystemExit("the rows differ from the plan; nothing written")
     if differ:
         raise SystemExit("a round found twice has different numbers in its two copies; nothing written")
@@ -216,6 +254,7 @@ def main():
         (a.out / f"{slug(d)}.bin").write_bytes(bytes(buf))
     meta = dict(
         source=dict(run=a.name or a.run.name, rounds_csv_rows=rows, plan_rounds=cfg["count"]["total"],
+                    rounds_per_detector=rows // (len(dets) * max(1, len(versions))), subset=a.subset,
                     built=time.strftime("%Y-%m-%d"), script="scripts/report_results/build_explorer_data.py",
                     kind=plan["kind"]),
         conditions=dict(window_s=1.0, hop_s=0.125, round_s=plan["length_s"], step_s=plan["step_s"],
@@ -226,7 +265,7 @@ def main():
                    **({"labels": [names.get(v, v) for v in s["values"]]} if s["id"] in ("file", "drone") and names else {}))
               for s in dims],
         cells=n_cells, layout=layout, constants=consts,
-        no_drone=dict(dims=[s["id"] for s in layer_dims], cells=nod_cells, layout=nd_layout, constants=nd_consts),
+        no_drone=dict(dims=[s["id"] for s in nd_dims], cells=nod_cells, layout=nd_layout, constants=nd_consts),
     )
     (a.out / "meta.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
     log(f"wrote {len(dets)} detector files of {end:,} bytes and meta.json to {a.out}; constants {consts}; "

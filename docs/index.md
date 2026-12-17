@@ -47,6 +47,13 @@ This page contains documentation for a project on acoustic drone detection devel
 
 ---
 
+<h3 class="fw-700">Project Video</h3>
+
+> The project video will be added here when it is finished.
+{: .text-grey-dk-000 }
+
+---
+
 <h3 class="fw-700">Full Paper</h3>
 
 The project paper is seen in pdf-form below.
