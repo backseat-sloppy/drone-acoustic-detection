@@ -23,3 +23,5 @@ Conversely, GenAI has not been used for the following:
 
 * In-depth research and idea generation.
 * Unsupervised decision making in development.
+
+For all tasks and development in the project, the group members stand by decisions and design, and human involvement was present in every iterative step.
