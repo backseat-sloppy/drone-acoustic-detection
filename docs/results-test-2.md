@@ -15,8 +15,8 @@ The two AAU drones were flown virtually straight at the listener at three
 levels, 21 speeds and ten pitch factors. The setup is described under
 [Evaluation Methods](evaluation-methods.html#test-2-modified-drone-test).
 
-> The written results will be added here when they are final in the project paper. The explorer and figures under [Explore the results](#explore-the-results) are already complete.
-{: .text-grey-dk-000 }
+The results below are for it30.5. The other three detectors are shown in the
+explorer and figures.
 
 <details open markdown="block">
   <summary>Contents</summary>
@@ -27,19 +27,65 @@ levels, 21 speeds and ten pitch factors. The setup is described under
 
 ## The threshold trade-off
 
-To be added.
+The threshold moves the detector between catching drones early and raising
+few false alarms. A false alarm is a run of consecutive false-positive
+windows. Three thresholds show the trade-off:
+
+| Threshold | Mean / median TBI (s) | False-positive windows | Drone windows caught | Approaches caught ≥ 3 s before impact |
+|---|---:|---:|---:|---:|
+| 0.454, preset on validation data | 4.00 / 3.62 | 1.022 % | 26.1 % | 56.5 % |
+| 0.631, mean TBI of 3 s | 3.00 / 2.25 | 0.108 % | 19.0 % | 35.8 % |
+| 0.707, 80 % caught before impact | 2.69 / 1.88 | 0.055 % | 16.5 % | 28.3 % |
+
+TBI (time before impact) runs from the first alarm to the impact and counts
+only the approaches caught before impact. Only the preset threshold was
+chosen before the test. The other two were read off the test data, so they
+describe the trade-off rather than a setting that could be deployed.
+
+At the preset threshold, 56.5 % of the approaches are caught at least 3 s
+before impact, at about 180 false alarms per hour. Raising the threshold to
+0.631, where the mean TBI is 3 s, cuts the false-positive windows tenfold, to
+about 21 false alarms per hour, while about 35 % of the approaches are still
+caught at least 3 s before impact. The [trade-off curves](#trade-off-curves)
+below show every threshold in between.
 
 ## Time before impact and approach speed
 
-To be added.
+The mean TBI falls steadily with approach speed, by about a third from 80 to
+180 km/h. At the preset threshold it falls from 5.0 s to 3.3 s. At the
+threshold that gives a mean TBI of 3 s, drones faster than about 120 km/h are
+on average detected less than 3 s before impact. The mean counts only the
+drones detected before impact, so the drop is partly hidden by the lower
+detection rate at high speeds. To see it, plot *Mean time before impact*
+against speed in the explorer below.
 
 ## Detection and signal-to-noise ratio
 
-To be added.
+Detection rises steeply between −25 and −5 dB window SNR (the level of the
+drone against the noise in each window). Most drone windows lie around
+−24 dB, where only 10–15 % are detected. Per approach, the mean TBI grows from
+2.5 to 6.7 s as the round SNR rises from −17 to +1 dB.
 
 ## What the results mean
 
-To be added.
+**RQ2: earlier warnings cost more false alarms.** No threshold gave both early
+warnings for most drones and few false alarms. Which balance is best depends
+on what a warning is for. If one to two seconds is enough to jump aside
+(Verner, 2026), a strict threshold may be useful, but it falls far short of
+the 30 seconds that Kværnø (2026) considers optimal. The experts also disagree
+on the cost of a false alarm. Kværnø prefers false alarms to late warnings,
+while Købsted (2026) warns that they weaken trust. Even 21 false alarms per
+hour would probably be too many for continuous use. The trade-off is
+therefore reported here rather than a recommended threshold.
+
+**The limit is the sound itself.** A distant drone is far quieter than its
+surroundings, and a faster one leaves less time once it becomes audible.
+Adjusting the threshold cannot remove this limit. Better detection at low SNR
+is needed.
+
+The thresholds other than the preset were chosen on the test data, so they
+show the shape of the trade-off rather than the performance to expect at
+those settings (Kriegeskorte et al., 2009).
 
 ## Explore the results
 
@@ -51,8 +97,8 @@ Pick a metric and a setting to plot it against, and narrow the rounds with the
 filters. Every figure is computed in your browser from the summed results of
 the run, so it matches what a pass over the rounds gives.
 
-The explorer is for looking around. The results the project reports are the
-ones above, chosen before the test was run. A small group of rounds can show a
+The explorer is for looking around. The results discussed above start from a
+model and threshold chosen before the test was run. A small group of rounds can show a
 striking number by chance, so check the round count next to any figure you
 use.
 

@@ -63,5 +63,6 @@ The references cited in the project paper.
 - Verner, T. (2026, July). *Interview with Thorbjørn Verner*. [Interview Transcriptions](interview-transcriptions.html#interview-with-thorbjørn-verner)
 - Vilhurin, V., Sydorskyi, V., & Shevtsov, A. (2026, August). *Acoustic UAV Detection in Battlefield Scenarios: Handling Noise, Domain Shift, and Weak Labels* [arXiv:2608.14287]. <https://doi.org/10.48550/arXiv.2608.14287>
 - Xu, K., Zong, Z., Liu, D., Wang, R., & Yu, L. (2025). Deep Learning-Based Sound Source Localization: A Review. *Applied Sciences, 15*(13). <https://doi.org/10.3390/app15137419>
+- Yang, X., & Bitzer, J. (2025, November). *Real-World Drone Audio Dataset Collected by Fraunhofer IDMT (August 2022)*. <https://doi.org/10.5281/ZENODO.17525811>
 - Yupa-Villanueva, R. M., Merino-Martínez, R., Altena, A., & Snellen, M. (2024). Psychoacoustic Characterization of Multirotor Drones in Realistic Flyover Maneuvers. *30th AIAA/CEAS Aeroacoustics Conference (2024)*, AIAA 2024–3015. <https://doi.org/10.2514/6.2024-3015>
 - Zhang, Y., Suda, N., Lai, L., & Chandra, V. (2017, November). *Hello Edge: Keyword Spotting on Microcontrollers* [arXiv:1711.07128]. <https://doi.org/10.48550/arXiv.1711.07128>

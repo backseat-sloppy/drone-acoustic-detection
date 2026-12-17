@@ -42,15 +42,16 @@ This page contains documentation for a project on acoustic drone detection devel
 
 <h3 class="fw-700">Project Abstract</h3>
 
-> The abstract will be added when the paper's abstract is final.
-{: .text-grey-dk-000 }
+Drones have become a dominant weapon in modern warfare, and most portable detectors rely on radio signals, which wired and autonomous drones do not emit. Acoustic sensing is passive, low-cost and hears drones regardless of how they are controlled. No study was found that measures how specific battlefield distractors affect an acoustic drone detector, or how long before impact it warns of an approaching first-person-view drone. In collaboration with GN and FalCom, this paper investigates to what extent a machine learning-based system can detect an approaching drone from sound early and reliably. A convolutional recurrent neural network was trained in a simulated outdoor environment and evaluated in three tests. In the first, on field recordings, distractors reduced the area under the ROC curve from 0.74 to 0.54, only slightly better than chance, and fewer than 1 % of drone windows were detected with or without them. In the second, on simulated approaches, 56.5 % of the drones were detected at least 3 s before impact at 180 false alarms per hour. A higher threshold reduced this to 35.8 % at 21 false alarms per hour. In the third, a physical test with a 39-speaker array gave similar results to its virtual counterpart, with 79.6 % against 76.7 % detected at least 3 s before impact. The results show a trade-off between early warning and false alarms, and that virtual testing can be a useful tool during development. More representative and varied drone data is needed to improve the system.
 
 ---
 
 <h3 class="fw-700">Project Video</h3>
 
-> The project video will be added here when it is finished.
-{: .text-grey-dk-000 }
+<video controls preload="metadata" playsinline style="width: 100%; height: auto; aspect-ratio: 16 / 9; background: #000;">
+  <source src="{{ '/assets/video/acoustic-drone-detection.mp4' | relative_url }}" type="video/mp4">
+  Your browser cannot play this video. <a href="{{ '/assets/video/acoustic-drone-detection.mp4' | relative_url }}">Download it instead</a>.
+</video>
 
 ---
 

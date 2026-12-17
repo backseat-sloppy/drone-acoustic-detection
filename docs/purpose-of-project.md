@@ -43,8 +43,7 @@ A communication headset, already worn and already fitted with microphones,
 meets the last requirement. The project was carried out in collaboration with
 GN and its subsidiary FalCom, a manufacturer of military headsets.
 
-The sources for this section are cited in the [full paper](index.html)
-and listed under [Sources](sources.html).
+The sources for this section are listed under [Sources](sources.html).
 
 ## Aim and research questions
 

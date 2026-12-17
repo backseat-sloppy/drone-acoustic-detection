@@ -50,7 +50,7 @@ refer to it.
   first against a war soundscape, then with distractors (wind, cars,
   helicopter, insects). There are no numeric targets. See
   [The requirements become three tests](#the-requirements-become-three-tests).
-  For the final test, the paper replaced these with three research questions
+  For the final test, these were replaced by three research questions
   (see [Purpose of the Project](purpose-of-project.html#aim-and-research-questions)).
 - **Confidence "pinned"** means a constant is added to each model's logit so
   that its confidence with a drone matches the reference model's. A gain that
@@ -114,7 +114,7 @@ refer to it.
 | 30 | Half the training windows without a drone (50% instead of 75% drone windows) | Iteration 29's finding: about 0.3 on almost every non-war no-drone scene | No-drone confidence halved (0.193 to 0.102, war 0.085 to 0.039) at unchanged AUC 0.984 and recall 0.915. Faint drones (-20 to -10 dB) 0.848 to 0.755 | **Failed narrowly** (background bed 0.161 against 0.15, UAV16 recall 0.591 against 0.598), **carried forward**. Final model |
 | 30.5 | it30 with half the training windows passed through the measured impulse response of the Test 3 room | The room cuts below 80 Hz and lifts 5-10 kHz, which no training window had | Through the room, it30's no-drone confidence rose from 0.102 to 0.163 (AUC 0.975), it30.5 gave 0.111 (AUC 0.983). Plain validation unchanged | **Failed narrowly** (faint-drone confidence 0.749 against 0.750, UAV16 false alarms 0.083 against 0.078), **carried forward**. Final model |
 | 32 | Random acoustic paths (echo) and a real recorded noise floor in half the training scenes | Echo with a real floor cut false alarms about four times on the speaker array. Council entry 313 | UAV16 AUC 0.859 against it30's 0.857, Nightjar 0.731 against 0.735 | **Failed.** No gain on real recordings. it30 and it30.5 stay. There is no iteration 31 |
-| Final test | The three tests of the paper, with it30 and it30.5 | One test per research question | See [Results](results.html) | Scored once, after the models were chosen |
+| Final test | The three final tests, with it30 and it30.5 | One test per research question | See [Results](results.html) | Scored once, after the models were chosen |
 
 The final models are the **it30 and it30.5 CRNNs**, trained in the
 simulated world of iterations 25-30.5 on Glasgow drones and FSD50K sounds
@@ -640,8 +640,7 @@ windows through the impulse response measured in the test room. Through the
 room, it removed most of the rise in no-drone confidence that it30 showed.
 
 **The final models.** Iterations 30 and 30.5 each failed their own rule by a
-narrow margin, and both were carried forward on judgement, as the paper's
-limitations state. Iteration 32 then added random echo and a real noise floor
+narrow margin, and both were carried forward on judgement. Iteration 32 then added random echo and a real noise floor
 to the training, with no gain on real recordings, so it30 and it30.5 stayed
 the final models.
 
@@ -712,10 +711,9 @@ The final models are the it30 and it30.5 CRNNs (739,747 parameters), trained
 only on simulated scenes built from Glasgow drones and FSD50K sounds. Their
 thresholds were fixed before testing at 5 % false-positive windows on simulated
 validation data: 0.4646 for it30 and 0.4539 for it30.5. They were scored once
-in the three tests of the paper. The results are on the [Results](results.html)
-page when they are final in the paper.
+in the three final tests. The results are on the [Results](results.html) page.
 
-The next steps named in the paper are:
+The next steps are:
 
 - more and more varied drone recordings, including real FPV approaches with
   their throttle changes,

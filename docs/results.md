@@ -12,9 +12,6 @@ The results of the three tests described under
 [research questions](purpose-of-project.html#aim-and-research-questions) and
 has its own page.
 
-> The results will be added here when they are final in the project paper.
-{: .text-grey-dk-000 }
-
 | Test | Research question |
 |---|---|
 | [Test 1: Real Drone Test](results-test-1.html) | RQ1: How do battlefield distractors affect the model's ability to separate drone from no drone? |

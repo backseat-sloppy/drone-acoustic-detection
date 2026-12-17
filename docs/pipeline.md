@@ -137,12 +137,12 @@ the whine of the motor electronics at a few kHz. A 16 kHz rate keeps everything
 up to 8 kHz. A lower rate (8 kHz) would throw away the upper harmonics and the
 motor whine.
 
-The detector therefore hears nothing above 8 kHz. The paper notes that outdoor
-flyover measurements of quadcopters show significant noise up to 12 kHz
+The detector therefore hears nothing above 8 kHz, although outdoor flyover
+measurements of quadcopters show significant noise up to 12 kHz
 (Yupa-Villanueva et al., 2024). Iteration 22 tested whether the band from 8 to
 11 kHz adds information, but the result was inconclusive and the higher rate
 was not adopted. Testing a higher sample rate, if the headset microphones allow
-it, is named as future work in the paper.
+it, is left for future work.
 
 **Levels.** All audio in the project uses the same convention: digital full
 scale corresponds to 110 dB SPL. The networks were trained on audio at that

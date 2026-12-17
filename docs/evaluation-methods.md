@@ -72,11 +72,17 @@ drone and no-drone windows? (RQ1)
 The goal was to measure how much the distractors matter, using real drone
 recordings with no modification.
 
-- **Drones:** the 35 drone recordings of the ITU ARIS dataset, never used in
-  training, played at 60 dB.
+- **Drones:** 35 clips of 10 s from Fraunhofer IDMT field recordings of a DJI
+  Phantom 4 in static, linear and random flight, within about 80 m of the
+  microphones (Yang & Bitzer, 2025). The clips contain natural background
+  noise and were chosen as those with the clearest drone sound. They were never
+  used in training and were played at 60 dB.
 - **Distractors:** each either off or at one of ten levels from 5 to 50 dB
   (3 to 30 dB for insects).
 - **Run:** virtually, in 5,651,426 rounds.
+
+An earlier run of the same test used the 35 ITU ARIS drone recordings. Its
+results are kept on the [Test 1 page](results-test-1.html) for comparison.
 
 ## Test 2: Modified Drone Test
 
@@ -163,7 +169,7 @@ Tests 1 and 2 are fully virtual. Test 3, although played through real
 loudspeakers, a room and microphones, still simulates the approach from
 stationary recordings in one room on one day.
 
-- Because the ITU ARIS recordings carry their own background noise and the AAU
+- Because the Fraunhofer recordings carry their own background noise and the AAU
   recordings do not, Test 1 and Tests 2-3 should not be compared directly.
 - Test 3 used other drone and distractor levels than Test 2, so its numbers
   should be compared between its physical and virtual versions, not with
@@ -189,7 +195,7 @@ Tune on validation, not on test
   used to report a finished model.
 
 ITU ARIS is for testing only
-: The ITU ARIS recordings used in test 1 are never used for training, for
+: The ITU ARIS recordings used in the earlier run of test 1 are never used for training, for
   background audio in training, or for tuning. This rule is also enforced in
   the code. The recordings were listened to during development, and results on
   them state that.
